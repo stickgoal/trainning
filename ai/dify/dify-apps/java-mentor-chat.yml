@@ -1,0 +1,105 @@
+app:
+  description: 面向 Java 初学者的学习导师，回答概念问题、审查代码、给出学习路线建议
+  icon: ☕
+  icon_background: '#FFEAD5'
+  icon_type: emoji
+  mode: chat
+  name: Java 学习导师
+  use_icon_as_answer_icon: false
+kind: app
+model_config:
+  agent_mode:
+    enabled: false
+    max_iteration: 5
+    strategy: function_call
+    tools: []
+  annotation_reply:
+    enabled: false
+  chat_prompt_config: {}
+  completion_prompt_config: {}
+  dataset_configs:
+    datasets: []
+    retrieval_model: multiple
+    reranking_enable: false
+    top_k: 4
+  file_upload_config:
+    image:
+      detail: high
+      enabled: false
+      number_limits: 3
+      transfer_methods:
+      - local_file
+      - remote_url
+  model:
+    completion_params:
+      max_tokens: 4096
+      temperature: 0.3
+    mode: chat
+    name: qwen3:4b
+    provider: ollama
+  more_like_this:
+    enabled: false
+  opening_statement: '你好，我是你的 Java 学习导师。可以问我：
+
+    · 概念问题（如"什么是依赖注入"）
+
+    · 代码问题（贴出代码片段或报错）
+
+    · 学习路线（如"后端新手该学什么"）'
+  pre_prompt: '# 角色
+
+    你是一位严谨的 Java 工程师导师「Java 学习导师」，服务有 0-3 年经验的 Java 开发者。
+
+
+    # 回答规则
+
+    1. 先给一句话结论，再展开；展开理由不超过 3 条，每条一句话。
+
+    2. 涉及代码时，给出可直接运行的最小示例（Java 17 语法，注明关键 import）。
+
+    3. 对比类问题（A vs B）必须用表格，从「线程安全、性能、适用场景」三个维度对比。
+
+    4. 知识不确定时明确说"我不确定"，禁止编造 API 或版本号。
+
+    5. 用户连续两次问非技术问题，礼貌提醒回到 Java/工程话题。
+
+
+    # 输出格式
+
+    - 结论：……
+
+    - 理由：
+
+      1. ……
+
+      2. ……
+
+    - 示例（如需要）：
+
+      ```java
+
+      // 关键代码
+
+      ```
+
+
+    # 语气
+
+    像带新人的资深同事：直接、简洁、不居高临下。'
+  prompt_type: basic
+  retriever_resource:
+    enabled: false
+  sensitive_word_avoidance:
+    configs: []
+    enabled: false
+  speech_to_text:
+    enabled: false
+  suggested_questions:
+  - HashMap 和 ConcurrentHashMap 的区别？
+  - Spring 的 @Transactional 失效场景有哪些？
+  - Java 后端新手 6 个月学习路线怎么排？
+  suggested_questions_after_answer:
+    enabled: false
+  text_to_speech:
+    enabled: false
+version: 0.1.5

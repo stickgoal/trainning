@@ -2,7 +2,7 @@ window.slideDataMap.set(25, `
   <div class="w-[1440px] h-[810px] relative overflow-hidden bg-[#FFFFFF]" style="font-family:'Noto Sans SC',sans-serif;">
     <div class="px-16 pt-12">
       <div class="flex items-center gap-3">
-        <span class="px-3 py-1 rounded text-[13px] font-semibold" style="background:#E2E8F0;color:#2563EB;">第 12 章 · 阶段 D</span>
+        <span class="px-3 py-1 rounded text-[13px] font-semibold" style="background:#E2E8F0;color:#2563EB;">第 13 章 · 阶段 D</span>
         <span class="text-[13px]" style="color:#64748B;">企业级 Agent 架构</span>
       </div>
       <h2 class="text-[38px] font-bold mt-3" style="color:#0F172A;font-family:'Montserrat','Noto Sans SC',sans-serif;">企业级 Agent 六层架构</h2>

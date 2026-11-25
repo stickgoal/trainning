@@ -1,0 +1,32 @@
+# 虚拟环境
+.venv/
+venv/
+
+# Python 编译与缓存
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# 密钥与本地配置（务必不要提交）
+.env
+.env.local
+
+# 运行时产物
+logs/
+*.log
+data/uploads/
+
+# IDE
+.idea/
+.vscode/
+
+# 操作系统
+.DS_Store
+Thumbs.db
+
+# 工具工作目录（本地记忆 / 备份 / 报告，属于开发者本地数据，不随仓库发布）
+# 若希望把项目记忆一并纳入版本管理，删掉下面这行即可
+.workbuddy/

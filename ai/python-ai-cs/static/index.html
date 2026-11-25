@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>蜗牛学苑 AI 咨询助手</title>
+  <!-- Vue 3 + Element Plus（CDN，无构建步骤；内网部署时可下载后改为本地引用） -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/element-plus@2.9.11/dist/index.css" />
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <!--
+    页面结构说明：
+    - 本文件是 Vue 的 in-DOM 模板，组件名/属性名必须用 kebab-case，自定义组件不能自闭合；
+    - 交互逻辑在 ./js/app.js，样式在 ./css/style.css；
+    - 两种对话模式分别对应后端两条链路：智能助手 -> /api/assistant/chat（政策+工具+记忆），
+      政策问答 -> /api/chat（无状态单轮，附引用来源）。
+  -->
+  <div id="app" v-cloak>
+
+    <!-- ======================= 顶栏 ======================= -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo">🐌</span>
+        <div class="brand-text">
+          <span class="brand-name">蜗牛学苑 AI 咨询助手</span>
+          <span class="brand-sub">Python + Redis Stack RAG · 政策咨询 / 上门预约</span>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span class="health-tag" :class="'st-' + healthState" :title="healthTip">
+          <i class="dot"></i>{{ healthLabel }}
+        </span>
+        <el-radio-group v-model="mode" size="small" @change="onModeChange">
+          <el-radio-button label="assistant">智能助手</el-radio-button>
+          <el-radio-button label="policy">政策问答</el-radio-button>
+        </el-radio-group>
+        <el-button size="small" round @click="opsDrawer = true">运维面板</el-button>
+        <el-button size="small" round @click="openDocFormat">文档格式</el-button>
+        <el-button size="small" round @click="resetConversation">重新开始</el-button>
+        <el-button size="small" round :icon="Setting" @click="openSettings"></el-button>
+      </div>
+    </header>
+
+    <!-- ======================= 对话区 ======================= -->
+    <main class="chat-scroll" ref="scrollEl">
+      <div class="chat-inner">
+
+        <!-- 空会话：欢迎页 -->
+        <div v-if="!messages.length" class="welcome">
+          <h2>您好，我是蜗牛学苑 AI 咨询助手</h2>
+          <p class="welcome-sub">
+            回答基于校区政策文档检索生成，并附引用来源；也可以在对话中直接办理到校咨询 / 上门预约。
+          </p>
+          <div class="cap-grid">
+            <div class="cap-card">
+              <div class="cap-title">政策咨询</div>
+              <div class="cap-desc">课程、报名、退费、校园服务、就业政策，结论须有据可查</div>
+            </div>
+            <div class="cap-card">
+              <div class="cap-title">上门预约</div>
+              <div class="cap-desc">对话中收集信息创建预约单，单号以服务端记录为准</div>
+            </div>
+            <div class="cap-card">
+              <div class="cap-title">多轮记忆</div>
+              <div class="cap-desc">同一会话内上下文连续，无需反复说明来意</div>
+            </div>
+            <div class="cap-card">
+              <div class="cap-title">防幻觉</div>
+              <div class="cap-desc">政策未提及的问题会明确拒答，绝不编造</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 消息列表 -->
+        <div v-for="m in messages" :key="m.id" class="msg-row" :class="m.role" :data-mid="m.id">
+          <div class="avatar" :class="m.role === 'user' ? 'av-user' : 'av-ai'">
+            {{ m.role === 'user' ? '我' : 'AI' }}
+          </div>
+          <div class="bubble-wrap">
+            <!-- 用户消息 -->
+            <div v-if="m.role === 'user'" class="bubble b-user">{{ m.content }}</div>
+
+            <!-- AI 消息 -->
+            <template v-else>
+              <div v-if="m.pending" class="bubble b-ai typing-bubble">
+                <span class="tdot"></span><span class="tdot"></span><span class="tdot"></span>
+              </div>
+              <div v-else class="bubble b-ai markdown" v-html="renderMarkdown(m.content)"></div>
+
+              <div v-if="m.error" class="err-line">⚠ {{ m.error }}</div>
+
+              <!-- 工具副作用：预约单（原样展示服务端记录，不采信模型转述） -->
+              <div v-if="m.sideEffects && m.sideEffects.length" class="se-list">
+                <div v-for="(se, i) in m.sideEffects" :key="i" class="se-card">
+                  <template v-if="se.type === 'APPOINTMENT_CREATED' && se.data">
+                    <div class="se-head">
+                      <span class="se-badge">预约单已创建</span>
+                      <span class="se-no" title="点击复制预约单号" @click="copyText(se.data.ticketNo)">
+                        {{ se.data.ticketNo }}<em>复制</em>
+                      </span>
+                    </div>
+                    <div class="se-grid">
+                      <div><label>类型</label><span>{{ se.data.type }}</span></div>
+                      <div><label>时间</label><span>{{ se.data.visitDate }} {{ se.data.timeSlot }}</span></div>
+                      <div><label>联系人</label><span>{{ se.data.contactName }} {{ se.data.contactPhone }}</span></div>
+                      <div v-if="se.data.address"><label>地址</label><span>{{ se.data.address }}</span></div>
+                      <div class="se-topic"><label>主题</label><span>{{ se.data.topic }}</span></div>
+                      <div><label>状态</label><span>{{ se.data.status }}</span></div>
+                    </div>
+                  </template>
+                  <template v-else>
+                    <pre class="se-raw">{{ JSON.stringify(se, null, 2) }}</pre>
+                  </template>
+                </div>
+              </div>
+
+              <!-- 引用来源（政策问答模式） -->
+              <div v-if="m.sources && m.sources.length" class="src-list">
+                <div class="src-title">引用来源（{{ m.sources.length }}）</div>
+                <div v-for="s in m.sources" :key="s.index" class="src-item" :id="'src-' + m.id + '-' + s.index">
+                  <span class="src-no">[{{ s.index }}]</span>
+                  <div class="src-body">
+                    <div class="src-line1">
+                      <b>{{ s.title }}</b>
+                      <el-tag size="small" effect="plain" round>{{ s.category }}</el-tag>
+                      <span class="src-ver">v{{ s.version }}</span>
+                      <span class="src-score">相似度 {{ Number(s.score).toFixed(3) }}</span>
+                    </div>
+                    <div class="src-snippet">{{ s.snippet }}</div>
+                    <div class="src-doc">docKey: {{ s.docKey }}</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 底部：工具与耗时 -->
+              <div v-if="!m.pending" class="msg-foot">
+                <span v-for="t in (m.toolsInvoked || [])" :key="t" class="tool-chip">{{ toolLabel(t) }}</span>
+                <span v-if="m.retrieveMs != null" class="foot-meta">检索 {{ m.retrieveMs }} ms · 生成 {{ m.generateMs }} ms</span>
+                <span v-if="m.totalMs" class="foot-meta">总耗时 {{ (m.totalMs / 1000).toFixed(1) }} s</span>
+              </div>
+            </template>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ======================= 输入区 ======================= -->
+    <footer class="composer">
+      <div v-if="suggestions.length" class="sugg-row">
+        <span class="sugg-label">可以试试</span>
+        <button v-for="s in suggestions" :key="s" type="button" class="sugg-chip" @click="quickAsk(s)">{{ s }}</button>
+      </div>
+      <div class="input-row">
+        <textarea ref="inputEl" v-model="inputText" class="chat-input" rows="1"
+          :placeholder="mode === 'assistant' ? '输入问题，或直接说出您的预约需求…' : '输入政策问题，例如：退费规则是怎样的？'"
+          @keydown="onInputKeydown" @input="autoGrow"></textarea>
+        <el-button type="primary" class="send-btn" :loading="sending" :icon="Position" @click="send"></el-button>
+      </div>
+      <div class="composer-hint">
+        <span>Enter 发送 · Shift + Enter 换行</span>
+        <span v-if="mode === 'assistant'" class="conv-id">会话 {{ shortId(conversationId) }}</span>
+        <span v-else class="conv-id">政策问答为单轮模式，不携带上下文</span>
+      </div>
+    </footer>
+
+    <!-- ======================= 运维面板 ======================= -->
+    <el-drawer v-model="opsDrawer" title="运维面板" size="540px" @open="onOpsOpen">
+      <section class="ops-sec">
+        <div class="ops-head">
+          <h3>运行状态</h3>
+          <el-button size="small" text @click="loadHealth">刷新</el-button>
+        </div>
+        <div v-if="health" class="kv">
+          <div><label>应用</label><span>{{ health.application }}</span></div>
+          <div><label>阶段</label><span>{{ health.phase }}</span></div>
+          <div><label>Profile</label><span>{{ (health.activeProfiles || []).join(', ') || '—' }}</span></div>
+          <div>
+            <label>对话模型</label>
+            <span :class="health.chatModel === 'configured' ? 'ok' : 'bad'">{{ health.chatModel }}</span>
+          </div>
+          <div>
+            <label>嵌入模型</label>
+            <span :class="health.embeddingModel === 'configured' ? 'ok' : 'bad'">{{ health.embeddingModel }}</span>
+          </div>
+          <div><label>存储目录</label><span class="mono">{{ health.storageDir }}</span></div>
+          <div><label>分块 / 召回</label><span>{{ health.chunkSize }} 字 / top {{ health.maxResults }}</span></div>
+          <div><label>向量库</label><span class="mono">{{ health.vectorStore }}</span></div>
+        </div>
+        <el-empty v-else-if="healthError" :description="'服务未连接：' + healthError" :image-size="60"></el-empty>
+      </section>
+
+      <section class="ops-sec">
+        <div class="ops-head">
+          <h3>会话</h3>
+          <el-button size="small" text @click="loadSessions">刷新</el-button>
+        </div>
+        <p class="ops-line">服务端活跃会话数：<b>{{ sessions == null ? '—' : sessions }}</b></p>
+      </section>
+
+      <section class="ops-sec">
+        <div class="ops-head">
+          <h3>知识文档</h3>
+          <div class="ops-actions">
+            <el-upload :show-file-list="false" :http-request="uploadDoc" accept=".md">
+              <el-button size="small" type="primary" plain :loading="uploading">上传文档</el-button>
+            </el-upload>
+            <el-button size="small" text @click="loadDocs">刷新</el-button>
+          </div>
+        </div>
+        <el-table v-if="docs.length" :data="docs" size="small" max-height="260">
+          <el-table-column prop="title" label="标题" min-width="120" show-overflow-tooltip></el-table-column>
+          <el-table-column prop="category" label="分类" width="80"></el-table-column>
+          <el-table-column prop="version" label="版本" width="52"></el-table-column>
+          <el-table-column prop="chunkCount" label="分块" width="48"></el-table-column>
+          <el-table-column prop="status" label="状态" width="76"></el-table-column>
+          <el-table-column label="入库时间" width="140">
+            <template #default="scope">{{ formatTime(scope.row.ingestedAt) }}</template>
+          </el-table-column>
+          <el-table-column label="操作" width="64">
+            <template #default="scope">
+              <el-popconfirm
+                title="确认删除该文档？将同时删除存储文件与已入库向量。"
+                confirm-button-text="删除"
+                cancel-button-text="取消"
+                @confirm="deleteDoc(scope.row.docKey)">
+                <template #reference>
+                  <el-button size="small" type="danger" text>删除</el-button>
+                </template>
+              </el-popconfirm>
+            </template>
+          </el-table-column>
+        </el-table>
+        <el-empty v-else description="暂无登记文档" :image-size="50"></el-empty>
+        <p class="ops-line">上传后需「知识库重建」生效；PENDING 表示已上传待重建。</p>
+      </section>
+
+      <section class="ops-sec">
+        <div class="ops-head"><h3>知识库重建</h3></div>
+        <p class="ops-line">清空向量库并重新加载 / 分块 / 嵌入 / 入库。政策文档更新后需执行，耗时取决于文档量。</p>
+        <el-popconfirm
+          title="确认重建知识库？将清空现有向量并重新嵌入（消耗 Embedding 调用）。"
+          confirm-button-text="确认重建"
+          cancel-button-text="取消"
+          @confirm="reloadKnowledge">
+          <template #reference>
+            <el-button type="danger" size="small" :loading="reloading">重建知识库</el-button>
+          </template>
+        </el-popconfirm>
+        <div v-if="ingestResult" class="ingest-result">
+          <div class="ingest-sum">
+            <el-tag size="small" type="success" effect="plain">文档 {{ ingestResult.documentCount }}</el-tag>
+            <el-tag size="small" effect="plain">分块 {{ ingestResult.chunkCount }}</el-tag>
+            <el-tag size="small" :type="ingestResult.skippedCount ? 'warning' : 'info'" effect="plain">
+              跳过 {{ ingestResult.skippedCount }}
+            </el-tag>
+            <el-tag size="small" type="info" effect="plain">{{ (ingestResult.durationMs / 1000).toFixed(1) }} s</el-tag>
+          </div>
+          <el-table :data="ingestResult.items || []" size="small" max-height="220">
+            <el-table-column prop="title" label="文档" min-width="120" show-overflow-tooltip></el-table-column>
+            <el-table-column prop="chunkCount" label="分块" width="50"></el-table-column>
+            <el-table-column label="结果" width="60">
+              <template #default="scope">
+                <span :class="scope.row.success ? 'ok' : 'bad'">{{ scope.row.success ? '成功' : '跳过' }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column prop="message" label="说明" min-width="110" show-overflow-tooltip></el-table-column>
+          </el-table>
+        </div>
+      </section>
+    </el-drawer>
+
+    <!-- ======================= 文档格式说明 ======================= -->
+    <el-dialog v-model="docFormatVisible" title="政策文档格式说明" width="680px" top="6vh">
+      <div class="docfmt">
+        <p class="docfmt-intro">
+          为知识库新增 / 更新政策文档时，请遵循以下格式（完整规范见仓库
+          <code>docs/POLICY_DOC_FORMAT.md</code>）。文件放 <code>docs/policies/</code>，命名
+          <code>NN-subject-key.md</code>（如 <code>01-course-system.md</code>）。
+        </p>
+
+        <h4>① Front-matter 必填字段</h4>
+        <table class="docfmt-tbl">
+          <thead>
+            <tr><th>字段</th><th>说明</th><th>示例</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>docKey</code></td><td>唯一标识，全库不可重复</td><td>policy-01-course-system</td></tr>
+            <tr><td><code>title</code></td><td>文档标题（展示在引用来源）</td><td>课程体系与班型介绍</td></tr>
+            <tr><td><code>category</code></td><td>分类，见下方受控词表</td><td>课程体系</td></tr>
+            <tr><td><code>version</code></td><td>语义化版本 x.y.z</td><td>1.0.0</td></tr>
+            <tr><td><code>effectiveDate</code></td><td>生效日期 YYYY-MM-DD</td><td>2026-09-01</td></tr>
+            <tr><td><code>summary</code></td><td>（推荐）一句话摘要 ≤ 60 字</td><td>课程体系与班型、学费学制…</td></tr>
+          </tbody>
+        </table>
+
+        <h4>② 分类受控词表（category 必须从中选取）</h4>
+        <p class="docfmt-cats">课程体系 · 招生政策 · 财务政策 · 校区服务 · 教学管理 · 就业服务 · 招生宣传</p>
+
+        <h4>③ 可复制模板</h4>
+        <pre class="docfmt-pre">{{ docFormatTemplate }}</pre>
+        <el-button size="small" @click="copyText(docFormatTemplate)">复制模板</el-button>
+
+        <p class="docfmt-tip">
+          提示：文档改为上传接入——在「运维面板 → 知识文档」上传后，需「知识库重建」才生效；可用
+          <code>python scripts/validate_policy_docs.py</code> 本地校验格式。
+        </p>
+      </div>
+    </el-dialog>
+
+    <!-- ======================= 接口设置 ======================= -->
+    <el-dialog v-model="settingsVisible" title="接口设置" width="440px">
+      <el-form label-position="top">
+        <el-form-item label="接口地址（API Base）">
+          <el-input v-model="apiBaseDraft" placeholder="留空 = 与页面同源（默认）" clearable></el-input>
+          <div class="form-tip">
+            仅当页面以 file:// 直接打开、或前后端分离部署时才需要填写，例如 http://localhost:8081，不要带结尾斜杠。
+          </div>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="settingsVisible = false">取消</el-button>
+        <el-button type="primary" @click="saveSettings">保存并刷新状态</el-button>
+      </template>
+    </el-dialog>
+  </div>
+
+  <script>
+    // CDN 加载失败兜底（内网 / 离线环境）
+    window.addEventListener('DOMContentLoaded', function () {
+      if (!window.Vue || !window.ElementPlus) {
+        document.getElementById('app').innerHTML =
+          '<div class="cdn-fail">前端依赖（Vue 3 / Element Plus）加载失败。<br>请检查网络连接后刷新；内网部署可将 CDN 资源下载至本地并修改 index.html 中的引用路径。</div>';
+      }
+    });
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/vue@3.5.13/dist/vue.global.prod.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/element-plus@2.9.11/dist/index.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/element-plus@2.9.11/dist/locale/zh-cn.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@element-plus/icons-vue@2.3.2/dist/index.iife.min.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>

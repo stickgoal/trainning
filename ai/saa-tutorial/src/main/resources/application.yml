@@ -1,0 +1,27 @@
+spring:
+  application:
+    name: saa-tutorial
+  ai:
+    mcp:
+      client:
+        enabled: true
+        name: ticket-agent-client
+        version: 1.0.0
+        type: SYNC
+        request-timeout: 30s
+        streamable-http:
+          connections:
+            ticket:
+              url: http://localhost:8081
+              endpoint: /mcp
+      # 主应用本身不作为 MCP Server，故关闭
+      server:
+        enabled: false
+
+server:
+  port: 8080
+
+logging:
+  level:
+    com.example.ticket: INFO
+    org.springframework.ai.mcp: INFO

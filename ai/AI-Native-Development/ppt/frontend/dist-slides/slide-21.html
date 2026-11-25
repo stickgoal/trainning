@@ -27,26 +27,61 @@
 </head>
 <body>
 <div class="slide-page" style="position: relative; height: 810px; width: 1440px; overflow: hidden; background-color: rgb(255 255 255 / 1); font-family: 'Noto Sans SC',sans-serif">
-    <div style="position: absolute; left: 0px; top: 0px; height: 0.25rem; width: 100%; background: #2563EB"></div>
-    <div style="position: absolute; right: 6rem; top: 5rem; height: 6rem; width: 6rem; border-right-width: 1px; border-top-width: 1px; border-color: #E2E8F0"></div>
-
-    <div style="position: relative; z-index: 10; padding-left: 4rem; padding-right: 4rem; padding-top: 3rem">
+    <div style="padding-left: 4rem; padding-right: 4rem; padding-top: 3rem">
       <div style="display: flex; align-items: center; gap: 0.75rem">
-        <span style="border-radius: 0.25rem; padding-left: 0.75rem; padding-right: 0.75rem; padding-top: 0.25rem; padding-bottom: 0.25rem; font-size: 13px; font-weight: 600; background: #EFF6FF; color: #2563EB">第 6 章 · 架构图</span>
-        <span style="font-size: 13px; color: #64748B">LlamaIndex 与检索增强进阶</span>
+        <span style="border-radius: 0.25rem; padding-left: 0.75rem; padding-right: 0.75rem; padding-top: 0.25rem; padding-bottom: 0.25rem; font-size: 13px; font-weight: 600; background: #E2E8F0; color: #2563EB">第 6 章 · 代码</span>
+        <span style="font-size: 13px; color: #64748B">examples/04_rag_demo.py</span>
       </div>
-      <h2 style="margin-top: 0.75rem; font-size: 34px; font-weight: 700; color: #0F172A; font-family: 'Montserrat','Noto Sans SC',sans-serif">LlamaIndex 检索抽象</h2>
+      <h2 style="margin-top: 0.75rem; font-size: 38px; font-weight: 700; color: #0F172A; font-family: 'Montserrat','Noto Sans SC',sans-serif">RAG 六步管线</h2>
     </div>
 
-    <div style="margin-top: 0.75rem; display: flex; align-items: center; justify-content: center; padding-left: 4rem; padding-right: 4rem; height: 600px">
-      <img src="assets/images/diagram-06_llamaindex.png" alt="LlamaIndex 检索抽象" style="display: block; vertical-align: middle; height: auto; max-width: 96%; max-height: 600px; object-fit: contain; border: 1px solid #E2E8F0; border-radius: 12px; background: #FFFFFF; box-shadow: 0 1px 3px rgba(15,23,42,0.08)" height="auto">
-    </div>
+    <div style="margin-top: 1.5rem; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1.5rem; padding-left: 4rem; padding-right: 4rem">
+      <div style="grid-column: span 3 / span 3">
+        <div style="overflow: hidden; border-radius: 0.5rem; background: #F8FAFC; border: 1px solid #E2E8F0">
+          <div style="display: flex; align-items: center; justify-content: space-between; padding-left: 1.25rem; padding-right: 1.25rem; padding-top: 0.625rem; padding-bottom: 0.625rem; background: #F1F5F9; border-bottom: 1px solid #E2E8F0">
+            <div style="display: flex; align-items: center; gap: 0.5rem">
+              <span style="height: 0.75rem; width: 0.75rem; border-radius: 9999px; background: #F87171"></span>
+              <span style="height: 0.75rem; width: 0.75rem; border-radius: 9999px; background: #D97706"></span>
+              <span style="height: 0.75rem; width: 0.75rem; border-radius: 9999px; background: #059669"></span>
+              <span style="margin-left: 0.75rem; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; font-size: 13px; color: #64748B">04_rag_demo.py</span>
+            </div>
+            <span style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; font-size: 12px; color: #0891B2">RAG Pipeline</span>
+          </div>
+          <pre style="font-feature-settings: normal; font-variation-settings: normal; padding-left: 1.5rem; padding-right: 1.5rem; padding-top: 1.25rem; padding-bottom: 1.25rem; font-size: 14.5px; line-height: 1.6; font-family: Consolas,'Courier New',monospace; color: #1E293B"><span style="color: #64748B"> 1</span>  <span style="color: #64748B"># Document → Chunk → Embedding → VectorDB → Retriever → LLM</span>
+<span style="color: #64748B"> 2</span>  <span style="color: #334155">loader</span> = <span style="color: #D97706">TextLoader</span>(<span style="color: #15803D">"knowledge.txt"</span>)
+<span style="color: #64748B"> 3</span>  <span style="color: #334155">docs</span> = <span style="color: #334155">loader</span>.<span style="color: #0891B2">load</span>()
+<span style="color: #64748B"> 4</span>
+<span style="color: #64748B"> 5</span>  <span style="color: #334155">splitter</span> = <span style="color: #D97706">RecursiveCharacterTextSplitter</span>(
+<span style="color: #64748B"> 6</span>      <span style="color: #334155">chunk_size</span>=<span style="color: #C2410C">200</span>, <span style="color: #334155">chunk_overlap</span>=<span style="color: #C2410C">30</span>)
+<span style="color: #64748B"> 7</span>  <span style="color: #334155">chunks</span> = <span style="color: #334155">splitter</span>.<span style="color: #0891B2">split_documents</span>(<span style="color: #334155">docs</span>)
+<span style="color: #64748B"> 8</span>
+<span style="color: #64748B"> 9</span>  <span style="color: #334155">embeddings</span> = <span style="color: #D97706">SentenceTransformerEmbeddings</span>(
+<span style="color: #64748B">10</span>      <span style="color: #334155">model_name</span>=<span style="color: #15803D">"BAAI/bge-small-zh-v1.5"</span>)
+<span style="color: #64748B">11</span>  <span style="color: #334155">vector_db</span> = <span style="color: #D97706">Chroma</span>.<span style="color: #0891B2">from_documents</span>(<span style="color: #334155">chunks</span>, <span style="color: #334155">embeddings</span>)
+<span style="color: #64748B">12</span>
+<span style="color: #64748B">13</span>  <span style="color: #334155">retriever</span> = <span style="color: #334155">vector_db</span>.<span style="color: #0891B2">as_retriever</span>(<span style="color: #334155">search_kwargs</span>={<span style="color: #15803D">"k"</span>: <span style="color: #C2410C">3</span>})
+<span style="color: #64748B">14</span>  <span style="color: #334155">chain</span> = <span style="color: #334155">prompt</span> | <span style="color: #334155">model</span> | <span style="color: #D97706">StrOutputParser</span>()</pre>
+        </div>
+      </div>
 
-    <div style="margin-top: 0.25rem; padding-left: 4rem; padding-right: 4rem">
-      <p style="font-size: 15px; line-height: 1.625; color: #475569">Document→Node→Index→Retriever→Postprocessor→QueryEngine 两阶段</p>
+      <div style="grid-column: span 2 / span 2">
+        <div style="border-radius: 0.5rem; padding: 1.25rem; background: #F1F5F9; border: 1px solid #E2E8F0">
+          <div style="margin-bottom: 0.5rem; font-size: 15px; font-weight: 600; color: #0891B2">chunk_size 的权衡</div>
+          <p style="font-size: 15px; line-height: 1.625; color: #334155">太大丢精度、太小断语义；<span style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; font-size: 13px; color: #D97706">chunk_overlap</span> 保证语义连续。</p>
+        </div>
+        <div style="border-radius: 0.5rem; padding: 1.25rem; margin-top: calc(1rem * calc(1 - 0)); margin-bottom: calc(1rem * 0); background: #F1F5F9; border: 1px solid #E2E8F0">
+          <div style="margin-bottom: 0.5rem; font-size: 15px; font-weight: 600; color: #2563EB">本地 Embedding</div>
+          <p style="font-size: 15px; line-height: 1.625; color: #334155">国产 LLM 不提供 Embedding，故用本地 <span style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; font-size: 13px; color: #15803D">bge-small-zh</span>，无需厂商 Key。</p>
+        </div>
+        <div style="border-radius: 0.5rem; padding: 1.25rem; margin-top: calc(1rem * calc(1 - 0)); margin-bottom: calc(1rem * 0); background: #F1F5F9; border: 1px solid #E2E8F0">
+          <div style="margin-bottom: 0.5rem; font-size: 15px; font-weight: 600; color: #7C3AED">防幻觉</div>
+          <p style="font-size: 15px; line-height: 1.625; color: #334155">第四问"食堂几点开饭"→ 返回<span style="font-weight: 600; color: #059669">"知识库中未找到"</span>，不编造。</p>
+        </div>
+        <div style="border-radius: 0.5rem; padding: 1.25rem; margin-top: calc(1rem * calc(1 - 0)); margin-bottom: calc(1rem * 0); background: #EFF6FF; border-left: 3px solid #2563EB">
+          <p style="font-size: 15px; color: #334155">💡 进阶：<span style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; color: #D97706">BM25Retriever + EnsembleRetriever(RRF)</span> 多路召回，再加 Rerank 精排。</p>
+        </div>
+      </div>
     </div>
-
-    <div style="position: absolute; bottom: 2.5rem; right: 6rem; font-size: 14px; color: #94A3B8">Python AI Agent 快速扫盲 · 22 / 41</div>
   </div>
 </body>
 </html>

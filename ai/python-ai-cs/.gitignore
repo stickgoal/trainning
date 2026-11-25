@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# 运行时数据（SQLite 业务库 + 上传文档，由程序自举生成，不入库）
+data/
+logs/
+
+# 中间产物（精排模型下载脚本等）
+target/
+
+# 环境与密钥
+.env
+
+# 评估产物
+docs/eval/report.json

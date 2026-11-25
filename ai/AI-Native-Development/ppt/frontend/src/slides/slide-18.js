@@ -2,7 +2,7 @@ window.slideDataMap.set(18, `
   <div class="w-[1440px] h-[810px] relative overflow-hidden bg-[#FFFFFF]" style="font-family:'Noto Sans SC',sans-serif;">
     <div class="px-16 pt-12">
       <div class="flex items-center gap-3">
-        <span class="px-3 py-1 rounded text-[13px] font-semibold" style="background:#E2E8F0;color:#2563EB;">第 7 章 · 阶段 C</span>
+        <span class="px-3 py-1 rounded text-[13px] font-semibold" style="background:#E2E8F0;color:#2563EB;">第 8 章 · 阶段 C</span>
         <span class="text-[13px]" style="color:#64748B;">MCP（Model Context Protocol）</span>
       </div>
       <h2 class="text-[38px] font-bold mt-3" style="color:#0F172A;font-family:'Montserrat','Noto Sans SC',sans-serif;">MCP：N×M → N+M 的适配地狱</h2>

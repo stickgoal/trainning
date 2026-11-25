@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dify Java Demo · 流式聊天</title>
+<style>
+  :root {
+    --bg: #f5f5f7;
+    --card: #ffffff;
+    --border: #e3e3e6;
+    --text: #1d1d1f;
+    --muted: #86868b;
+    --accent: #0071e3;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    display: flex;
+    justify-content: center;
+    padding: 32px 16px;
+  }
+  main { width: 100%; max-width: 760px; }
+  h1 { font-size: 20px; font-weight: 600; margin-bottom: 4px; }
+  .sub { color: var(--muted); font-size: 13px; margin-bottom: 20px; }
+  #chat {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    min-height: 320px;
+    max-height: 55vh;
+    overflow-y: auto;
+    margin-bottom: 12px;
+  }
+  .bubble { margin-bottom: 14px; line-height: 1.6; font-size: 14px; white-space: pre-wrap; }
+  .bubble .who { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+  .meta {
+    font-size: 11px; color: var(--muted);
+    border-top: 1px solid var(--border);
+    padding-top: 6px; margin-top: 6px;
+  }
+  .input-row { display: flex; gap: 8px; }
+  input, textarea {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 14px;
+    font-family: inherit;
+    background: var(--card);
+    color: var(--text);
+  }
+  #userId { width: 140px; }
+  #query { flex: 1; resize: none; }
+  button {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 0 22px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  button:disabled { opacity: .5; cursor: default; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Dify 流式聊天 Demo</h1>
+  <p class="sub">Spring Boot 后端 → Dify /v1/chat-messages（streaming）。同一 user 自动续会话；DELETE /api/chat/conversation?user=xxx 重置。</p>
+  <div id="chat"></div>
+  <div class="input-row">
+    <input id="userId" value="web-user-1" placeholder="user" title="终端用户标识（同一用户才能续上会话）">
+    <textarea id="query" rows="2" placeholder="输入问题，回车发送（Shift+回车换行）"></textarea>
+    <button id="send">发送</button>
+  </div>
+</main>
+
+<script>
+const chatEl = document.getElementById('chat');
+const queryEl = document.getElementById('query');
+const sendBtn = document.getElementById('send');
+
+queryEl.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+});
+sendBtn.addEventListener('click', send);
+
+function addBubble(role, text) {
+  const div = document.createElement('div');
+  div.className = 'bubble';
+  const who = document.createElement('div');
+  who.className = 'who';
+  who.textContent = role === 'user' ? '我' : 'Dify';
+  const body = document.createElement('div');
+  body.textContent = text;
+  div.appendChild(who);
+  div.appendChild(body);
+  chatEl.appendChild(div);
+  chatEl.scrollTop = chatEl.scrollHeight;
+  return body;
+}
+
+async function send() {
+  const user = document.getElementById('userId').value.trim() || 'anonymous';
+  const query = queryEl.value.trim();
+  if (!query) return;
+  addBubble('user', query);
+  queryEl.value = '';
+  const answerEl = addBubble('assistant', '思考中…');
+  sendBtn.disabled = true;
+  try {
+    const resp = await fetch('/api/chat/stream', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ user, query })
+    });
+    if (!resp.ok) {
+      answerEl.textContent = '请求失败：HTTP ' + resp.status + ' ' + await resp.text();
+      return;
+    }
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let answer = '';
+    let metaEl = null;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      let idx;
+      while ((idx = buffer.indexOf('\n\n')) >= 0) {
+        const frame = buffer.slice(0, idx);
+        buffer = buffer.slice(idx + 2);
+        const eventMatch = frame.match(/^event:\s*(.+)$/m);
+        const dataMatch = frame.match(/^data:\s*(.+)$/m);
+        if (!dataMatch) continue;
+        const data = JSON.parse(dataMatch[1]);
+        if (data.event === 'message') {
+          answer += data.answer || '';
+          answerEl.textContent = answer;
+          chatEl.scrollTop = chatEl.scrollHeight;
+        } else if (data.event === 'message_end') {
+          const u = (data.metadata && data.metadata.usage) || {};
+          metaEl = document.createElement('div');
+          metaEl.className = 'meta';
+          const refs = (data.metadata && data.metadata.retrieverResources) || [];
+          metaEl.textContent =
+            'tokens: ' + (u.totalTokens ?? '-') +
+            ' · latency: ' + (u.latency ? u.latency.toFixed(2) + 's' : '-') +
+            ' · conversation: ' + (data.conversation_id || '-').slice(0, 8) +
+            (refs.length ? ' · 引用 ' + refs.length + ' 个片段' : '');
+          answerEl.parentElement.appendChild(metaEl);
+        } else if (data.event === 'error') {
+          answerEl.textContent = 'Dify 错误：' + JSON.stringify(data);
+        }
+      }
+    }
+  } catch (err) {
+    answerEl.textContent = '网络错误：' + err.message;
+  } finally {
+    sendBtn.disabled = false;
+    queryEl.focus();
+  }
+}
+</script>
+</body>
+</html>

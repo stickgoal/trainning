@@ -27,54 +27,26 @@
 </head>
 <body>
 <div class="slide-page" style="position: relative; height: 810px; width: 1440px; overflow: hidden; background-color: rgb(255 255 255 / 1); font-family: 'Noto Sans SC',sans-serif">
-    <div style="padding-left: 4rem; padding-right: 4rem; padding-top: 3rem">
+    <div style="position: absolute; left: 0px; top: 0px; height: 0.25rem; width: 100%; background: #2563EB"></div>
+    <div style="position: absolute; right: 6rem; top: 5rem; height: 6rem; width: 6rem; border-right-width: 1px; border-top-width: 1px; border-color: #E2E8F0"></div>
+
+    <div style="position: relative; z-index: 10; padding-left: 4rem; padding-right: 4rem; padding-top: 3rem">
       <div style="display: flex; align-items: center; gap: 0.75rem">
-        <span style="border-radius: 0.25rem; padding-left: 0.75rem; padding-right: 0.75rem; padding-top: 0.25rem; padding-bottom: 0.25rem; font-size: 13px; font-weight: 600; background: #E2E8F0; color: #2563EB">第 8 章 · 阶段 C</span>
-        <span style="font-size: 13px; color: #64748B">A2A（Agent To Agent）</span>
+        <span style="border-radius: 0.25rem; padding-left: 0.75rem; padding-right: 0.75rem; padding-top: 0.25rem; padding-bottom: 0.25rem; font-size: 13px; font-weight: 600; background: #EFF6FF; color: #2563EB">第 8 章 · 架构图</span>
+        <span style="font-size: 13px; color: #64748B">MCP</span>
       </div>
-      <h2 style="margin-top: 0.75rem; font-size: 38px; font-weight: 700; color: #0F172A; font-family: 'Montserrat','Noto Sans SC',sans-serif">A2A：多 Agent 怎么协作</h2>
+      <h2 style="margin-top: 0.75rem; font-size: 34px; font-weight: 700; color: #0F172A; font-family: 'Montserrat','Noto Sans SC',sans-serif">MCP 协议拓扑</h2>
     </div>
 
-    <div style="margin-top: 1.5rem; padding-left: 4rem; padding-right: 4rem">
-      <div style="border-radius: 0.5rem; padding: 1.25rem; background: #F1F5F9; border: 1px solid #E2E8F0">
-        <div style="margin-bottom: 0.75rem; font-size: 15px; font-weight: 600; color: #F87171">为什么单 Agent 不够</div>
-        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem">
-          <div style="font-size: 15px; color: #334155">· 任务太复杂，单点难解</div>
-          <div style="font-size: 15px; color: #334155">· 角色太多，职责难合一</div>
-          <div style="font-size: 15px; color: #334155">· 上下文太长，超出窗口</div>
-        </div>
-      </div>
+    <div style="margin-top: 0.75rem; display: flex; align-items: center; justify-content: center; padding-left: 4rem; padding-right: 4rem; height: 600px">
+      <img src="assets/images/diagram-07_mcp.png" alt="MCP 协议拓扑" style="display: block; vertical-align: middle; height: auto; max-width: 96%; max-height: 600px; object-fit: contain; border: 1px solid #E2E8F0; border-radius: 12px; background: #FFFFFF; box-shadow: 0 1px 3px rgba(15,23,42,0.08)" height="auto">
     </div>
 
-    <div style="margin-top: 1.5rem; padding-left: 4rem; padding-right: 4rem">
-      <div style="margin-bottom: 0.75rem; font-size: 15px; font-weight: 600; letter-spacing: 0.025em; color: #64748B">要解决的三大问题</div>
-      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem">
-        <div style="border-radius: 0.5rem; padding: 1.5rem; background: #F1F5F9; border: 1px solid #E2E8F0">
-          <div style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; font-size: 16px; font-weight: 700; color: #2563EB">Communication</div>
-          <div style="margin-top: 0.125rem; font-size: 13px; color: #64748B">通信</div>
-          <p style="margin-top: 0.5rem; font-size: 14.5px; line-height: 1.625; color: #334155">Agent 之间怎么可靠地收发消息。</p>
-        </div>
-        <div style="border-radius: 0.5rem; padding: 1.5rem; background: #F1F5F9; border: 1px solid #E2E8F0">
-          <div style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; font-size: 16px; font-weight: 700; color: #0891B2">Discovery</div>
-          <div style="margin-top: 0.125rem; font-size: 13px; color: #64748B">发现</div>
-          <p style="margin-top: 0.5rem; font-size: 14.5px; line-height: 1.625; color: #334155">怎么找到"谁能干什么"，动态注册能力。</p>
-        </div>
-        <div style="border-radius: 0.5rem; padding: 1.5rem; background: #F1F5F9; border: 1px solid #E2E8F0">
-          <div style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; font-size: 16px; font-weight: 700; color: #7C3AED">Task Delegation</div>
-          <div style="margin-top: 0.125rem; font-size: 13px; color: #64748B">任务委派</div>
-          <p style="margin-top: 0.5rem; font-size: 14.5px; line-height: 1.625; color: #334155">任务怎么拆分、派给谁、如何汇总。</p>
-        </div>
-      </div>
+    <div style="margin-top: 0.25rem; padding-left: 4rem; padding-right: 4rem">
+      <p style="font-size: 15px; line-height: 1.625; color: #475569">N 个 Agent + M 个系统 = N+M 份实现，标准化工具协议</p>
     </div>
 
-    <div style="margin-top: 1.5rem; padding-left: 4rem; padding-right: 4rem">
-      <div style="border-radius: 0.5rem; padding-left: 1.5rem; padding-right: 1.5rem; padding-top: 1.25rem; padding-bottom: 1.25rem; background: #EFF6FF; border-left: 3px solid #0891B2">
-        <p style="font-size: 16px; line-height: 1.625; color: #334155">
-          <span style="font-weight: 600; color: #0891B2">典型流程：</span>Research → Coding → Testing 各司其职 ｜
-          <span style="font-weight: 600; color: #0891B2">一句话：</span>多 Agent 是"微服务化"在 Agent 层的重演，<span style="font-weight: 600; color: #D97706">3-4 个为宜，别为了拆而拆</span>。
-        </p>
-      </div>
-    </div>
+    <div style="position: absolute; bottom: 2.5rem; right: 6rem; font-size: 14px; color: #94A3B8">Python AI Agent 快速扫盲 · 27 / 43</div>
   </div>
 </body>
 </html>

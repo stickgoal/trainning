@@ -2,7 +2,7 @@ window.slideDataMap.set(12, `
   <div class="w-[1440px] h-[810px] relative overflow-hidden bg-[#FFFFFF]" style="font-family:'Noto Sans SC',sans-serif;">
     <div class="px-16 pt-12">
       <div class="flex items-center gap-3">
-        <span class="px-3 py-1 rounded text-[13px] font-semibold" style="background:#E2E8F0;color:#2563EB;">第 4 章 · 阶段 B · 重点</span>
+        <span class="px-3 py-1 rounded text-[13px] font-semibold" style="background:#E2E8F0;color:#2563EB;">第 5 章 · 阶段 B · 重点</span>
         <span class="text-[13px]" style="color:#64748B;">LangGraph</span>
       </div>
       <h2 class="text-[38px] font-bold mt-3" style="color:#0F172A;font-family:'Montserrat','Noto Sans SC',sans-serif;">LangGraph：为什么 Chain 不够</h2>
@@ -16,7 +16,7 @@ window.slideDataMap.set(12, `
         </div>
         <div class="rounded-lg p-6" style="background:#F1F5F9;border:1px solid #E2E8F0;">
           <div class="text-[15px] font-semibold mb-2" style="color:#059669;">LangGraph 的答案</div>
-          <p class="text-[15px] leading-relaxed" style="color:#334155;">显式<span class="font-semibold" style="color:#059669;">状态机 + 图</span>，把 Agent 流程画成可执行的有向图。</p>
+          <p class="text-[15px] leading-relaxed" style="color:#334155;">对第 3 章 <span class="font-semibold" style="color:#059669;">Agent Loop 的显式建模</span>：循环 = Graph（节点可重入）、条件 = Conditional Edge、状态 = State。</p>
         </div>
         <div class="rounded-lg p-6" style="background:#EFF6FF;border-left:3px solid #2563EB;">
           <p class="text-[15px] leading-relaxed" style="color:#334155;">💡 一句话：把 Agent 从"黑盒循环"变成"可中断、可观察的流程"。</p>
@@ -24,7 +24,7 @@ window.slideDataMap.set(12, `
       </div>
 
       <div class="col-span-3">
-        <div class="text-[15px] font-semibold mb-3 tracking-wide" style="color:#64748B;">4 个原语 · Java 类比</div>
+        <div class="text-[15px] font-semibold mb-3 tracking-wide" style="color:#64748B;">4 个原语 · Agent Loop 的图原语 · Java 类比</div>
         <div class="space-y-3">
           <div class="flex items-center gap-4 rounded p-4" style="background:#F1F5F9;border:1px solid #E2E8F0;">
             <span class="w-16 text-center font-mono text-[15px] font-bold" style="color:#2563EB;">Graph</span>

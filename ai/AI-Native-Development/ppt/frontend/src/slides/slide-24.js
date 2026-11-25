@@ -9,18 +9,18 @@ window.slideDataMap.set(24, `
 
       <div class="flex gap-4 mt-12">
         <div class="rounded-lg px-7 py-5" style="background:#F1F5F9;border:1px solid #E2E8F0;">
-          <div class="font-mono text-[13px] font-bold" style="color:#059669;">12</div>
+          <div class="font-mono text-[13px] font-bold" style="color:#059669;">13</div>
           <div class="text-[19px] mt-2 font-semibold" style="color:#1E293B;">企业级 Agent 架构</div>
           <div class="text-[14px] mt-1" style="color:#64748B;">六层架构 · 每层职责</div>
         </div>
         <div class="rounded-lg px-7 py-5" style="background:#F1F5F9;border:1px solid #E2E8F0;">
-          <div class="font-mono text-[13px] font-bold" style="color:#059669;">13</div>
+          <div class="font-mono text-[13px] font-bold" style="color:#059669;">14</div>
           <div class="text-[19px] mt-2 font-semibold" style="color:#1E293B;">综合案例</div>
           <div class="text-[14px] mt-1" style="color:#64748B;">知识库 Agent · 研发 Agent</div>
         </div>
       </div>
     </div>
 
-    <div class="absolute bottom-10 right-24 text-[14px]" style="color:#475569;">Python AI Agent 快速扫盲 · 35 / 41</div>
+    <div class="absolute bottom-10 right-24 text-[14px]" style="color:#475569;">Python AI Agent 快速扫盲 · 37 / 43</div>
   </div>
 `);

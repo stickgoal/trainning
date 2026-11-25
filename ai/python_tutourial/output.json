@@ -1,0 +1,50 @@
+[
+  {
+    "order_id": "1001",
+    "product": "笔记本",
+    "region": "华东",
+    "amount": "8999.00"
+  },
+  {
+    "order_id": "1002",
+    "product": "鼠标",
+    "region": "华南",
+    "amount": "199.00"
+  },
+  {
+    "order_id": "1003",
+    "product": "笔记本",
+    "region": "华南",
+    "amount": "8999.00"
+  },
+  {
+    "order_id": "1004",
+    "product": "键盘",
+    "region": "华东",
+    "amount": "399.00"
+  },
+  {
+    "order_id": "1005",
+    "product": "显示器",
+    "region": "华北",
+    "amount": "1299.00"
+  },
+  {
+    "order_id": "1006",
+    "product": "鼠标",
+    "region": "华东",
+    "amount": "199.00"
+  },
+  {
+    "order_id": "1007",
+    "product": "键盘",
+    "region": "华南",
+    "amount": "399.00"
+  },
+  {
+    "order_id": "1008",
+    "product": "显示器",
+    "region": "华东",
+    "amount": "1299.00"
+  }
+]

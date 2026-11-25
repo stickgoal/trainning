@@ -17,3 +17,7 @@ htmlcov/
 
 .mypy_cache/
 .ruff_cache/
+
+# 本地 SQLite 数据库文件（用 MySQL 时不会产生）
+taskflow.db
+*.db

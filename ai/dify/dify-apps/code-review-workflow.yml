@@ -1,0 +1,155 @@
+app:
+  description: 贴入 git diff，输出结构化代码审查报告（问题分级 + 修改建议）
+  icon: 🔍
+  icon_background: '#E4FBFF'
+  icon_type: emoji
+  mode: workflow
+  name: 代码审查工作流
+  use_icon_as_answer_icon: false
+kind: app
+version: 0.4.0
+workflow:
+  conversation_variables: []
+  environment_variables: []
+  features:
+    file_upload:
+      enabled: false
+      image:
+        enabled: false
+        number_limits: 3
+        transfer_methods: []
+    opening_statement: ''
+    retriever_resource:
+      enabled: false
+    sensitive_word_avoidance:
+      enabled: false
+    speech_to_text:
+      enabled: false
+    suggested_questions: []
+    suggested_questions_after_answer:
+      enabled: false
+    text_to_speech:
+      enabled: false
+  graph:
+    edges:
+    - data:
+        isInLoop: false
+        sourceType: start
+        targetType: llm
+      id: start-source-llm-target
+      source: start
+      sourceHandle: source
+      target: llm
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInLoop: false
+        sourceType: llm
+        targetType: answer
+      id: llm-source-answer-target
+      source: llm
+      sourceHandle: source
+      target: answer
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    nodes:
+    - data:
+        desc: ''
+        selected: false
+        title: 开始
+        type: start
+        variables:
+        - label: 代码 diff
+          max_length: 8000
+          required: true
+          type: paragraph
+          variable: code_diff
+      height: 90
+      id: start
+      position:
+        x: 80
+        y: 282
+      positionAbsolute:
+        x: 80
+        y: 282
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        context:
+          enabled: false
+        desc: ''
+        model:
+          completion_params:
+            max_tokens: 4096
+            temperature: 0.2
+          mode: chat
+          name: qwen3:4b
+          provider: ollama
+        prompt_template:
+        - role: system
+          text: |
+            你是一位有 10 年经验的 Java 代码审查专家。只基于用户提供的 diff 审查，不臆测未提供的代码。
+
+            # 审查维度（按优先级）
+            1. 正确性：空指针、并发安全、事务边界、资源未关闭
+            2. 安全：SQL 注入、敏感信息硬编码、越权
+            3. 性能：N+1 查询、不必要的对象创建、大循环里的远程调用
+            4. 规范：命名、魔法值、缺失的注释（公共 API）
+
+            # 输出格式（严格遵守）
+            ## 结论
+            通过 / 需修改 / 严重问题
+
+            ## 问题列表
+            | 级别 | 位置 | 问题 | 建议 |
+            |---|---|---|---|
+            | P0/P1/P2 | 文件:行 | 一句话描述 | 一句话修复建议 |
+
+            ## 亮点
+            值得肯定的点（没有就写"无"）
+
+            diff 里没有问题就输出"通过"，不要为了凑数编造问题。
+        - role: user
+          text: |
+            请审查以下代码 diff：
+
+            {#code_diff#}
+        selected: false
+        title: 代码审查 LLM
+        type: llm
+        vision:
+          enabled: false
+      height: 98
+      id: llm
+      position:
+        x: 382
+        y: 282
+      positionAbsolute:
+        x: 382
+        y: 282
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        answer: '{{#llm.text#}}'
+        desc: ''
+        selected: false
+        title: 直接回复
+        type: answer
+      height: 54
+      id: answer
+      position:
+        x: 684
+        y: 282
+      positionAbsolute:
+        x: 684
+        y: 282
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242

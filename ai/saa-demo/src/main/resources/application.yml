@@ -1,0 +1,30 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: saa-demo
+
+  # DashScope（阿里云百炼）模型接入：API Key 通过环境变量 AI_DASHSCOPE_API_KEY 注入
+  ai:
+    dashscope:
+      api-key: ${DASHSCOPE_API_KEY:}
+      chat:
+        options:
+          # 可选：qwen-plus / qwen-max / qwen-turbo 等，按账号权限选择
+          model: qwen-plus
+          temperature: 0.5
+          max-token: 2048
+
+saa:
+  demo:
+    # 技能目录（可选）：配置后优先从该文件系统目录加载 SKILL.md，便于开发期热更新；
+    # 不配置则默认从 classpath:skills/ 加载（src/main/resources/skills）。
+    # 例如：saa.skills.directory=src/main/resources/skills
+    skills-directory: ${SAA_SKILLS_DIRECTORY:}
+
+logging:
+  level:
+    com.demo.saa: INFO
+    # 开启后可看到 Agent 图执行细节（节点流转、工具调用），调试时很有用
+    com.alibaba.cloud.ai.graph: INFO

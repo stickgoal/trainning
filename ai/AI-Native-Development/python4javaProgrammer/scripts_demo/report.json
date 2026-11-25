@@ -1,0 +1,23 @@
+{
+  "source": "sales.csv",
+  "group_by": "product",
+  "row_count": 8,
+  "grand_total": 21792.0,
+  "items": [
+    {
+      "name": "笔记本",
+      "total": 17998.0,
+      "orders": 2
+    },
+    {
+      "name": "显示器",
+      "total": 2598.0,
+      "orders": 2
+    },
+    {
+      "name": "键盘",
+      "total": 798.0,
+      "orders": 2
+    }
+  ]
+}

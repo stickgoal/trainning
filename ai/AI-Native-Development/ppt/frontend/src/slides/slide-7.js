@@ -67,7 +67,7 @@ window.slideDataMap.set(7, `
             <div class="text-[15px] mt-1.5" style="color:#1E293B;">回灌结果生成回答</div>
           </div>
         </div>
-        <p class="text-[14px] mt-4 text-center" style="color:#64748B;">关键：LLM 不执行工具，它只"决定"调用——执行权在应用层。</p>
+        <p class="text-[14px] mt-4 text-center" style="color:#64748B;">关键：LLM 不执行工具，它只"决定"调用——执行权在应用层。第 3 章把这个闭环循环起来，就是 Agent Loop。</p>
       </div>
     </div>
   </div>

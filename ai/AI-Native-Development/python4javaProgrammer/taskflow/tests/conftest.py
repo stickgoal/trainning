@@ -14,17 +14,25 @@ fixture 之间互相依赖层级一多，很容易出现"拿到的是 fixture �
 """
 import asyncio
 import itertools
+import os
 from collections.abc import Iterator
 from datetime import datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
 
-from taskflow.api.deps import get_repository, get_task_service, get_user_service
-from taskflow.main import create_app
-from taskflow.models.task import TaskPriority, TaskRecord, TaskStatus
-from taskflow.repositories.task_repo import InMemoryTaskRepository
-from taskflow.services.task_service import TaskService
+# 测试一律使用「内存仓储」，不碰真实数据库。
+# ⚠️ 必须在 import taskflow 之前设置：settings 是单例（lru_cache），
+#    首次构造时就读取环境变量；而环境变量优先级高于 .env，
+#    所以这里能把 .env 里的 MySQL 配置覆盖成 memory。
+#    否则每个 TestClient 的 lifespan 都会去连一次 MySQL，测试就依赖外部服务了。
+os.environ["TASKFLOW_DATABASE_URL"] = "memory"
+
+from taskflow.api.deps import get_repository, get_task_service, get_user_service  # noqa: E402
+from taskflow.main import create_app  # noqa: E402
+from taskflow.models.task import TaskPriority, TaskRecord, TaskStatus  # noqa: E402
+from taskflow.repositories.task_repo import InMemoryTaskRepository  # noqa: E402
+from taskflow.services.task_service import TaskService  # noqa: E402
 
 # 固定"当前时间"，让涉及日期的断言可复现（例如逾期判断）
 FIXED_NOW = datetime(2026, 1, 15, 10, 0, 0)

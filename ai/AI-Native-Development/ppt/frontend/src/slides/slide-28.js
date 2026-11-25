@@ -49,7 +49,7 @@ window.slideDataMap.set(28, `
           <div class="text-[22px] font-bold" style="color:#0F172A;">谢谢 · Q&amp;A</div>
           <div class="text-[15px] mt-1" style="color:#64748B;">完整教程正文与可运行代码见 chapters/ 与 examples/</div>
         </div>
-        <div class="text-[14px]" style="color:#64748B;">Python AI Agent 快速扫盲 · 41 / 41</div>
+        <div class="text-[14px]" style="color:#64748B;">Python AI Agent 快速扫盲 · 43 / 43</div>
       </div>
     </div>
   </div>

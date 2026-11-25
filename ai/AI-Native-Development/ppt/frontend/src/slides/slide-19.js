@@ -2,7 +2,7 @@ window.slideDataMap.set(19, `
   <div class="w-[1440px] h-[810px] relative overflow-hidden bg-[#FFFFFF]" style="font-family:'Noto Sans SC',sans-serif;">
     <div class="px-16 pt-12">
       <div class="flex items-center gap-3">
-        <span class="px-3 py-1 rounded text-[13px] font-semibold" style="background:#E2E8F0;color:#2563EB;">第 7 章 · 代码</span>
+        <span class="px-3 py-1 rounded text-[13px] font-semibold" style="background:#E2E8F0;color:#2563EB;">第 8 章 · 代码</span>
         <span class="text-[13px]" style="color:#64748B;">examples/06_mcp_server.py</span>
       </div>
       <h2 class="text-[38px] font-bold mt-3" style="color:#0F172A;font-family:'Montserrat','Noto Sans SC',sans-serif;">@mcp.tool() 一行暴露工具</h2>
@@ -46,7 +46,7 @@ window.slideDataMap.set(19, `
         </div>
         <div class="rounded-lg p-5" style="background:#F1F5F9;border:1px solid #E2E8F0;">
           <div class="text-[15px] font-semibold mb-2" style="color:#7C3AED;">async / await</div>
-          <p class="text-[15px] leading-relaxed" style="color:#334155;">异步调用，类比 WebFlux 的响应式，第 8 章详解。</p>
+          <p class="text-[15px] leading-relaxed" style="color:#334155;">异步调用，类比 WebFlux 的响应式，第 9 章详解。</p>
         </div>
         <div class="rounded-lg p-5" style="background:#EFF6FF;border-left:3px solid #7C3AED;">
           <p class="text-[15px]" style="color:#334155;">💡 一个 Agent 接公司 N 个内部系统，不必每个手写适配。</p>

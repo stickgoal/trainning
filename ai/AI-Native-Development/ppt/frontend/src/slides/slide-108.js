@@ -5,7 +5,7 @@ window.slideDataMap.set(108, `
 
     <div class="relative z-10 px-16 pt-12">
       <div class="flex items-center gap-3">
-        <span class="px-3 py-1 rounded text-[13px] font-semibold" style="background:#EFF6FF;color:#2563EB;">第 8 章 · 架构图</span>
+        <span class="px-3 py-1 rounded text-[13px] font-semibold" style="background:#EFF6FF;color:#2563EB;">第 9 章 · 架构图</span>
         <span class="text-[13px]" style="color:#64748B;">A2A</span>
       </div>
       <h2 class="text-[34px] font-bold mt-3" style="color:#0F172A;font-family:'Montserrat','Noto Sans SC',sans-serif;">A2A 多 Agent 协作</h2>
@@ -19,6 +19,6 @@ window.slideDataMap.set(108, `
       <p class="text-[15px] leading-relaxed" style="color:#475569;">Research / Coding / Testing 角色化分工与任务委派</p>
     </div>
 
-    <div class="absolute bottom-10 right-24 text-[14px]" style="color:#94A3B8;">Python AI Agent 快速扫盲 · 28 / 41</div>
+    <div class="absolute bottom-10 right-24 text-[14px]" style="color:#94A3B8;">Python AI Agent 快速扫盲 · 30 / 43</div>
   </div>
 `);

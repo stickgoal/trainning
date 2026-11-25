@@ -27,34 +27,71 @@
 </head>
 <body>
 <div class="slide-page" style="position: relative; height: 810px; width: 1440px; overflow: hidden; background-color: rgb(255 255 255 / 1); font-family: 'Noto Sans SC',sans-serif">
-    <div style="position: absolute; left: 0px; top: 0px; height: 100%; width: 6rem; background: #0891B2"></div>
+    <div style="padding-left: 4rem; padding-right: 4rem; padding-top: 3rem">
+      <div style="display: flex; align-items: center; gap: 0.75rem">
+        <span style="border-radius: 0.25rem; padding-left: 0.75rem; padding-right: 0.75rem; padding-top: 0.25rem; padding-bottom: 0.25rem; font-size: 13px; font-weight: 600; background: #E2E8F0; color: #2563EB">第 3 章 · 阶段 B</span>
+        <span style="font-size: 13px; color: #64748B">Agent Loop · 所有 Agent 的骨架</span>
+      </div>
+      <h2 style="margin-top: 0.75rem; font-size: 38px; font-weight: 700; color: #0F172A; font-family: 'Montserrat','Noto Sans SC',sans-serif">Agent Loop：所有 Agent 共用的核心循环</h2>
+    </div>
 
-    <div style="position: relative; z-index: 10; display: flex; height: 100%; width: 100%; flex-direction: column; justify-content: center; padding-left: 10rem; padding-right: 10rem">
-      <div style="font-size: 72px; font-weight: 700; line-height: 1; font-family: 'Montserrat',sans-serif; color: #CBD5E1">B</div>
-      <h2 style="margin-top: 1rem; font-size: 56px; font-weight: 700; color: #0F172A; font-family: 'Montserrat','Noto Sans SC',sans-serif">阶段 B · 核心组件</h2>
-      <p style="margin-top: 1.25rem; font-size: 22px; color: #64748B">回答 "每个组件解决什么问题" —— 教程主体</p>
-
-      <div style="margin-top: 3rem; display: flex; gap: 1rem">
-        <div style="border-radius: 0.5rem; padding-left: 1.5rem; padding-right: 1.5rem; padding-top: 1rem; padding-bottom: 1rem; background: #F1F5F9; border: 1px solid #E2E8F0">
-          <div style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; font-size: 13px; font-weight: 700; color: #0891B2">03</div>
-          <div style="margin-top: 0.375rem; font-size: 17px; font-weight: 600; color: #1E293B">LangChain</div>
+    <div style="margin-top: 1.75rem; padding-left: 4rem; padding-right: 4rem">
+      <div style="border-radius: 0.5rem; padding: 1.5rem; padding-bottom: 1.25rem; background: #F8FAFC; border: 1px solid #E2E8F0">
+        <div style="margin-bottom: 1rem; font-size: 13px; font-weight: 600; letter-spacing: 0.025em; color: #64748B">一圈 = 观察 → 推理 → 行动 → 再观察</div>
+        <div style="display: flex; align-items: center; justify-content: space-between; text-align: center">
+          <div style="flex: 1 1 0%">
+            <div style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; font-size: 13px; font-weight: 700; color: #2563EB">OBSERVE</div>
+            <div style="margin-top: 0.375rem; font-size: 16px; font-weight: 600; color: #1E293B">观察</div>
+            <div style="margin-top: 0.25rem; font-size: 13px; color: #64748B">用户输入 / 上一轮工具结果</div>
+          </div>
+          <div style="padding-left: 0.5rem; padding-right: 0.5rem; font-size: 22px; color: #475569">→</div>
+          <div style="flex: 1 1 0%">
+            <div style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; font-size: 13px; font-weight: 700; color: #0891B2">REASON</div>
+            <div style="margin-top: 0.375rem; font-size: 16px; font-weight: 600; color: #1E293B">推理</div>
+            <div style="margin-top: 0.25rem; font-size: 13px; color: #64748B">LLM 决策：答 or 调工具</div>
+          </div>
+          <div style="padding-left: 0.5rem; padding-right: 0.5rem; font-size: 22px; color: #475569">→</div>
+          <div style="flex: 1 1 0%">
+            <div style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; font-size: 13px; font-weight: 700; color: #7C3AED">ACT</div>
+            <div style="margin-top: 0.375rem; font-size: 16px; font-weight: 600; color: #1E293B">行动</div>
+            <div style="margin-top: 0.25rem; font-size: 13px; color: #64748B">应用层执行工具</div>
+          </div>
+          <div style="padding-left: 0.5rem; padding-right: 0.5rem; font-size: 22px; color: #475569">→</div>
+          <div style="flex: 1 1 0%">
+            <div style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; font-size: 13px; font-weight: 700; color: #059669">OBSERVE</div>
+            <div style="margin-top: 0.375rem; font-size: 16px; font-weight: 600; color: #1E293B">再观察</div>
+            <div style="margin-top: 0.25rem; font-size: 13px; color: #64748B">工具结果回灌进上下文</div>
+          </div>
         </div>
-        <div style="border-radius: 0.5rem; padding-left: 1.5rem; padding-right: 1.5rem; padding-top: 1rem; padding-bottom: 1rem; background: #F1F5F9; border: 1px solid #E2E8F0">
-          <div style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; font-size: 13px; font-weight: 700; color: #0891B2">04</div>
-          <div style="margin-top: 0.375rem; font-size: 17px; font-weight: 600; color: #1E293B">LangGraph</div>
-        </div>
-        <div style="border-radius: 0.5rem; padding-left: 1.5rem; padding-right: 1.5rem; padding-top: 1rem; padding-bottom: 1rem; background: #F1F5F9; border: 1px solid #E2E8F0">
-          <div style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; font-size: 13px; font-weight: 700; color: #0891B2">05</div>
-          <div style="margin-top: 0.375rem; font-size: 17px; font-weight: 600; color: #1E293B">RAG 技术体系</div>
-        </div>
-        <div style="border-radius: 0.5rem; padding-left: 1.5rem; padding-right: 1.5rem; padding-top: 1rem; padding-bottom: 1rem; background: #F1F5F9; border: 1px solid #E2E8F0">
-          <div style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; font-size: 13px; font-weight: 700; color: #0891B2">06</div>
-          <div style="margin-top: 0.375rem; font-size: 17px; font-weight: 600; color: #1E293B">LlamaIndex</div>
+        <div style="margin-top: 1.25rem; display: flex; align-items: center; gap: 1rem; border-radius: 0.5rem; padding-left: 1.25rem; padding-right: 1.25rem; padding-top: 0.75rem; padding-bottom: 0.75rem; background: #EFF6FF; border: 1px dashed #2563EB">
+          <span style="font-size: 20px; color: #2563EB">↻</span>
+          <p style="font-size: 15px; color: #334155"><span style="font-weight: 600; color: #2563EB">回到 REASON，循环执行</span>——直到终止条件命中：模型不再请求工具（给出最终答案），或触发 <span style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; color: #D97706">MAX_ITER</span> 保险丝。</p>
         </div>
       </div>
     </div>
 
-    <div style="position: absolute; bottom: 2.5rem; right: 6rem; font-size: 14px; color: #475569">Python AI Agent 快速扫盲 · 11 / 41</div>
+    <div style="margin-top: 1.5rem; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; padding-left: 4rem; padding-right: 4rem">
+      <div style="border-radius: 0.5rem; padding: 1.25rem; background: #F1F5F9; border: 1px solid #E2E8F0">
+        <div style="font-size: 15px; font-weight: 600; color: #2563EB">环里装什么？</div>
+        <p style="margin-top: 0.375rem; font-size: 14px; line-height: 1.625; color: #334155">工具、知识（RAG）、记忆（Memory）——<span style="font-weight: 600">后面每一章，都是往这个环里加东西。</span></p>
+      </div>
+      <div style="border-radius: 0.5rem; padding: 1.25rem; background: #F1F5F9; border: 1px solid #E2E8F0">
+        <div style="font-size: 15px; font-weight: 600; color: #0891B2">什么时候停？</div>
+        <p style="margin-top: 0.375rem; font-size: 14px; line-height: 1.625; color: #334155">模型不再返回 <span style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; color: #0891B2">tool_calls</span>，即认为最终答案已生成；<span style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; color: #0891B2">MAX_ITER</span> 兜底防失控。</p>
+      </div>
+      <div style="border-radius: 0.5rem; padding: 1.25rem; background: #F1F5F9; border: 1px solid #E2E8F0">
+        <div style="font-size: 15px; font-weight: 600; color: #7C3AED">谁能打断它？</div>
+        <p style="margin-top: 0.375rem; font-size: 14px; line-height: 1.625; color: #334155">人工审批、权限护栏、错误恢复——工程化的打断机制，<span style="font-weight: 600">第 10 章 Harness 展开。</span></p>
+      </div>
+    </div>
+
+    <div style="margin-top: 1.5rem; padding-left: 4rem; padding-right: 4rem">
+      <div style="border-radius: 0.5rem; padding-left: 1.5rem; padding-right: 1.5rem; padding-top: 1rem; padding-bottom: 1rem; background: #EFF6FF; border-left: 3px solid #2563EB">
+        <p style="font-size: 16px; color: #334155">💡 所有 Agent 都是这个环：区别只在<span style="font-weight: 600; color: #2563EB">环里装了什么、谁能打断它</span>。第 2 章的 Tool Calling 四步闭环，就是它跑一圈。</p>
+      </div>
+    </div>
+
+    <div style="position: absolute; bottom: 2.5rem; right: 6rem; font-size: 14px; color: #475569">Python AI Agent 快速扫盲 · 11 / 43</div>
   </div>
 </body>
 </html>

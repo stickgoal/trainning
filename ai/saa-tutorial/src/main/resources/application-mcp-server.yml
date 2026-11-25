@@ -1,0 +1,34 @@
+spring:
+  application:
+    name: ticket-mcp-server
+  main:
+    web-application-type: servlet
+  ai:
+    mcp:
+      # 重要：profile 配置会与 application.yml「叠加」而非替换，
+      # 所以这里必须显式关闭 MCP Client，否则 Server 进程会去连它自己。
+      client:
+        enabled: false
+      server:
+        # 必须显式设为 true：application.yml 中已将该键设为 false，
+        # 而 profile 配置只覆盖「自己声明过的键」，不会把整个节点替换掉。
+        enabled: true
+        # STREAMABLE 是 Spring AI 1.1+ 推荐的 HTTP 传输方式（SSE 已标记 deprecated）
+        protocol: STREAMABLE
+        # SYNC = 同步 API，注册 @Tool 同步方法
+        type: SYNC
+        name: ticket-mcp-server
+        version: 1.0.0
+        # 工具说明，会随 MCP 初始化返回给客户端
+        instructions: 售后工单系统的业务能力：查订单、查物流、申请退款。
+        streamable-http:
+          mcp-endpoint: /mcp
+        # 说明：本项目用「@Tool + ToolCallbackProvider Bean」暴露工具，
+        #所以不需要开启注解扫描（注解扫描只识别 @McpTool）。
+
+server:
+  port: 8081
+
+logging:
+  level:
+    com.example.ticket: INFO

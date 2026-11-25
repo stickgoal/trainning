@@ -19,6 +19,6 @@ window.slideDataMap.set(101, `
       <p class="text-[15px] leading-relaxed" style="color:#475569;">五层技术栈：从 Web 框架到工具协议，对应 Java 工程师熟悉的组件</p>
     </div>
 
-    <div class="absolute bottom-10 right-24 text-[14px]" style="color:#94A3B8;">Python AI Agent 快速扫盲 · 6 / 41</div>
+    <div class="absolute bottom-10 right-24 text-[14px]" style="color:#94A3B8;">Python AI Agent 快速扫盲 · 6 / 43</div>
   </div>
 `);

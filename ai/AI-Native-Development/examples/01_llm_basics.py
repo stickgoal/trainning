@@ -171,8 +171,8 @@ def main() -> None:
         print("⚠️  请先 set DEEPSEEK_API_KEY=sk-xxx")
         return
     # demo_basic_call()
-    # demo_tool_calling()
-    demo_memory()
+    demo_tool_calling()
+    # demo_memory()
 
 
 if __name__ == "__main__":

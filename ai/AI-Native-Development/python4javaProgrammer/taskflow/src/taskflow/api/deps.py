@@ -14,13 +14,14 @@ from typing import Annotated
 
 from fastapi import Depends, Request
 from loguru import logger
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from taskflow.core.settings import Settings, get_settings
+from taskflow.db import get_session
 from taskflow.repositories.task_repo import TaskRepository
 from taskflow.services.task_service import TaskService
 from taskflow.services.user_service import UserService
 from taskflow.utils.http_client import HttpClient
-
 
 # ---------------------------------------------------------------------------
 # 一、基础依赖：从 app.state 里取"应用级单例"
@@ -110,3 +111,8 @@ RepositoryDep = Annotated[TaskRepository, Depends(get_repository)]
 TaskServiceDep = Annotated[TaskService, Depends(get_task_service)]
 UserServiceDep = Annotated[UserService, Depends(get_user_service)]
 AuditDep = Annotated[RequestAudit, Depends(get_audit)]
+
+# 数据库会话依赖：路由里想直接用 session 时，声明 `session: SessionDep` 即可。
+# 现在仓储自己管会话、路由不必碰；这里先备好，方便以后新增表/新查询时直接用。
+# 对应 Java：直接在 Controller 里注入 EntityManager（本项目更推荐走 Service）。
+SessionDep = Annotated[AsyncSession, Depends(get_session)]

@@ -1,0 +1,36 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: dify-java-demo
+  # SSE 流式响应是长连接，放宽 MVC 异步超时（默认容器超时可能只有几十秒）
+  mvc:
+    async:
+      request-timeout: ${DIFY_TIMEOUT:300s}
+
+# Dify 连接配置。API Key 一律通过环境变量注入，不要把真实 Key 提交到 Git。
+dify:
+  # Dify 服务地址（nginx 入口 + /v1）。本地 Docker Compose 部署即 http://localhost/v1
+  base-url: ${DIFY_BASE_URL:http://localhost/v1}
+  # 应用 API Key（聊天/工作流应用）：Dify 控制台 → 应用 → 访问 API → 创建
+  app-api-key: ${DIFY_APP_API_KEY:}
+  # 知识库 Service API Key：Dify 控制台 → 知识库 → Service API → 创建
+  knowledge-api-key: ${DIFY_KNOWLEDGE_API_KEY:}
+  # 阻塞/流式请求超时
+  timeout: ${DIFY_TIMEOUT:120s}
+  # 默认终端用户标识（Dify 用它隔离不同用户的会话/文件数据）
+  default-user: ${DIFY_DEFAULT_USER:demo-user}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    com.example.dify: DEBUG

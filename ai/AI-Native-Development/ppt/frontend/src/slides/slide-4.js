@@ -21,6 +21,6 @@ window.slideDataMap.set(4, `
       </div>
     </div>
 
-    <div class="absolute bottom-10 right-24 text-[14px]" style="color:#475569;">Python AI Agent 快速扫盲 · 4 / 41</div>
+    <div class="absolute bottom-10 right-24 text-[14px]" style="color:#475569;">Python AI Agent 快速扫盲 · 4 / 43</div>
   </div>
 `);

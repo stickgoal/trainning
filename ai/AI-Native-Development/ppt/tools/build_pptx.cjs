@@ -6,13 +6,13 @@ const path = require('path');
 const fs = require('fs');
 const os = require('os');
 
-const EXPORT_DIR = 'C:/Users/ThinkPad/.workbuddy/plugins/marketplaces/experts/plugins/ppt-implement/skills/ppt-implement/scripts/export';
+const EXPORT_DIR = 'C:/Users/Administrator/.workbuddy/plugins/marketplaces/cb_teams_marketplace/plugins/ppt-implement/skills/ppt-implement/scripts/export';
 const html2pptx = require(path.join(EXPORT_DIR, 'html2pptx_official.js'));
 
 const DIST = path.join(__dirname, '..', 'frontend', 'dist-slides');
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'pptx-'));
 
-const SLIDE_COUNT = 41;
+const SLIDE_COUNT = 43;
 
 async function main() {
   const PptxGenJS = require(path.join(EXPORT_DIR, 'node_modules', 'pptxgenjs'));

@@ -32,6 +32,6 @@ window.slideDataMap.set(1, `
     </div>
 
     <div class="absolute bottom-10 right-24 text-[14px]" style="color:#64748B;">讲师：____  ·  日期：2026-08</div>
-    <div class="absolute bottom-10 left-24 text-[14px]" style="color:#475569;">共 41 页 · 覆盖 13 章 · 4 阶段</div>
+    <div class="absolute bottom-10 left-24 text-[14px]" style="color:#475569;">共 43 页 · 覆盖 14 章 · 4 阶段</div>
   </div>
 `);

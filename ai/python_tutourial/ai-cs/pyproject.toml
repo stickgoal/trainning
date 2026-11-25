@@ -1,0 +1,25 @@
+[project]
+name = "ai-cs"
+version = "0.1.0"
+description = "ai客服学习项目"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "chromadb",
+    "fastapi[standard]>=0.141.1",
+    "langchain",
+    "langchain-community",
+    "langchain-core",
+    "langchain-deepseek",
+    "langchain-text-splitters",
+    "pytest",
+    "rank-bm25",
+    "sentence-transformers",
+]
+
+[project.scripts]
+ai-cs = "ai-cs:main"
+
+[build-system]
+requires = ["uv_build>=0.12.9,<0.13.0"]
+build-backend = "uv_build"

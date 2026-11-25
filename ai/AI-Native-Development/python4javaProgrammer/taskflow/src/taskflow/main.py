@@ -27,7 +27,9 @@ from taskflow.core.exceptions import (
 )
 from taskflow.core.logging import setup_logging
 from taskflow.core.settings import get_settings
+from taskflow.db import close_db, init_db, session_maker
 from taskflow.models.task import TaskPriority, TaskRecord, TaskStatus
+from taskflow.repositories.sqlmodel_repo import SQLModelTaskRepository
 from taskflow.repositories.task_repo import InMemoryTaskRepository
 from taskflow.services.user_service import UserService
 from taskflow.utils.http_client import HttpClient
@@ -92,8 +94,16 @@ def create_app() -> FastAPI:
         而且没法在关闭时优雅释放连接池。
         """
         # ===== 启动 =====
-        app.state.repository = InMemoryTaskRepository()
-        await seed_demo_data(app.state.repository)
+        # 仓储选型：database_url == "memory" 退回内存版；否则用 SQLModel 落库。
+        if settings.use_database:
+            await init_db()  # 建表（首次运行才真正创建）
+            app.state.repository = SQLModelTaskRepository(session_maker=session_maker())
+            # 只在库为空时预置演示数据，避免重启后重复插入
+            if not await app.state.repository.list_all():
+                await seed_demo_data(app.state.repository)
+        else:
+            app.state.repository = InMemoryTaskRepository()
+            await seed_demo_data(app.state.repository)
 
         app.state.http_client = HttpClient(
             base_url=settings.user_service_url,
@@ -109,6 +119,10 @@ def create_app() -> FastAPI:
         yield   # ← 应用在这里对外提供服务
 
         # ===== 关闭 =====
+        # 先释放数据库连接池：异步连接绑定在创建它的事件循环上，
+        # 不 dispose 的话，下一个事件循环（例如测试里再建一个客户端）会拿到失效连接。
+        if settings.use_database:
+            await close_db()
         await app.state.http_client.aclose()
         logger.info("应用已关闭，资源已释放")
 

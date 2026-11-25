@@ -9,28 +9,28 @@ window.slideDataMap.set(17, `
 
       <div class="flex gap-4 mt-12">
         <div class="rounded-lg px-6 py-4" style="background:#F1F5F9;border:1px solid #E2E8F0;">
-          <div class="font-mono text-[13px] font-bold" style="color:#7C3AED;">07</div>
+          <div class="font-mono text-[13px] font-bold" style="color:#7C3AED;">08</div>
           <div class="text-[17px] mt-1.5 font-semibold" style="color:#1E293B;">MCP</div>
         </div>
         <div class="rounded-lg px-6 py-4" style="background:#F1F5F9;border:1px solid #E2E8F0;">
-          <div class="font-mono text-[13px] font-bold" style="color:#7C3AED;">08</div>
+          <div class="font-mono text-[13px] font-bold" style="color:#7C3AED;">09</div>
           <div class="text-[17px] mt-1.5 font-semibold" style="color:#1E293B;">A2A</div>
         </div>
         <div class="rounded-lg px-6 py-4" style="background:#F1F5F9;border:1px solid #E2E8F0;">
-          <div class="font-mono text-[13px] font-bold" style="color:#7C3AED;">09</div>
+          <div class="font-mono text-[13px] font-bold" style="color:#7C3AED;">10</div>
           <div class="text-[17px] mt-1.5 font-semibold" style="color:#1E293B;">Harness</div>
         </div>
         <div class="rounded-lg px-6 py-4" style="background:#F1F5F9;border:1px solid #E2E8F0;">
-          <div class="font-mono text-[13px] font-bold" style="color:#7C3AED;">10</div>
+          <div class="font-mono text-[13px] font-bold" style="color:#7C3AED;">11</div>
           <div class="text-[17px] mt-1.5 font-semibold" style="color:#1E293B;">Agent Skill</div>
         </div>
         <div class="rounded-lg px-6 py-4" style="background:#F1F5F9;border:1px solid #E2E8F0;">
-          <div class="font-mono text-[13px] font-bold" style="color:#7C3AED;">11</div>
+          <div class="font-mono text-[13px] font-bold" style="color:#7C3AED;">12</div>
           <div class="text-[17px] mt-1.5 font-semibold" style="color:#1E293B;">框架选型</div>
         </div>
       </div>
     </div>
 
-    <div class="absolute bottom-10 right-24 text-[14px]" style="color:#475569;">Python AI Agent 快速扫盲 · 23 / 41</div>
+    <div class="absolute bottom-10 right-24 text-[14px]" style="color:#475569;">Python AI Agent 快速扫盲 · 25 / 43</div>
   </div>
 `);

@@ -2,7 +2,7 @@ window.slideDataMap.set(21, `
   <div class="w-[1440px] h-[810px] relative overflow-hidden bg-[#FFFFFF]" style="font-family:'Noto Sans SC',sans-serif;">
     <div class="px-16 pt-12">
       <div class="flex items-center gap-3">
-        <span class="px-3 py-1 rounded text-[13px] font-semibold" style="background:#E2E8F0;color:#2563EB;">第 9 章 · 阶段 C · 上生产关键</span>
+        <span class="px-3 py-1 rounded text-[13px] font-semibold" style="background:#E2E8F0;color:#2563EB;">第 10 章 · 阶段 C · 上生产关键</span>
         <span class="text-[13px]" style="color:#64748B;">Harness Engineering</span>
       </div>
       <h2 class="text-[38px] font-bold mt-3" style="color:#0F172A;font-family:'Montserrat','Noto Sans SC',sans-serif;">Harness：让 Agent 稳定上生产</h2>
@@ -11,6 +11,7 @@ window.slideDataMap.set(21, `
     <div class="px-16 mt-6">
       <div class="rounded-lg px-7 py-5" style="background:#EFF6FF;border-left:3px solid #2563EB;">
         <p class="text-[18px]" style="color:#1E293B;"><span class="font-mono font-bold" style="color:#2563EB;">Agent = LLM + Harness</span>　<span class="text-[16px]" style="color:#64748B;">没有 Harness 的 Agent，只是 demo。</span></p>
+        <p class="text-[15px] mt-2" style="color:#64748B;">第 3 章的 Agent Loop 是模式，Harness 是让这个环在生产里<span class="font-semibold" style="color:#2563EB;">安全转起来</span>的运行时：上下文窗口、权限、日志、人工介入、错误恢复。</p>
       </div>
     </div>
 

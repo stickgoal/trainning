@@ -19,6 +19,6 @@ window.slideDataMap.set(102, `
       <p class="text-[15px] leading-relaxed" style="color:#475569;">User → Application → LLM → Tools / Knowledge / Memory 的完整闭环</p>
     </div>
 
-    <div class="absolute bottom-10 right-24 text-[14px]" style="color:#94A3B8;">Python AI Agent 快速扫盲 · 9 / 41</div>
+    <div class="absolute bottom-10 right-24 text-[14px]" style="color:#94A3B8;">Python AI Agent 快速扫盲 · 9 / 43</div>
   </div>
 `);

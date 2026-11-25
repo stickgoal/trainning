@@ -1,0 +1,30 @@
+# python-ai-cs 依赖清单
+#
+# 安装（注意：venv 内 pip 在本机沙箱下无法联网，用系统 pip 指向 venv 解释器）：
+#   pip --python .venv/Scripts/python.exe install -r requirements.txt
+
+# --- Web 服务 ---
+fastapi>=0.115
+uvicorn[standard]>=0.30
+pydantic>=2.7
+pydantic-settings>=2.3
+python-multipart>=0.0.9   # 文件上传（知识文档）
+
+# --- 外部模型（均为 OpenAI 兼容接口，直接用 httpx 调用）---
+httpx>=0.27
+
+# --- 向量库 / 全文检索 ---
+redis>=5.0                 # Redis Stack（RediSearch + RedisJSON）
+
+# --- 精排（cross-encoder）---
+onnxruntime>=1.18          # CPU 推理
+tokenizers>=0.20           # 加载 tokenizer.json
+numpy>=1.26                # 张量构造
+
+# --- 业务库 ---
+sqlalchemy>=2.0
+pymysql>=1.1               # MySQL 驱动（默认 SQLite 时不需要）
+
+# --- 测试 ---
+pytest>=8.0
+pytest-asyncio>=0.23

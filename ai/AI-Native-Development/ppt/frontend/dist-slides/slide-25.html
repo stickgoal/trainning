@@ -29,55 +29,45 @@
 <div class="slide-page" style="position: relative; height: 810px; width: 1440px; overflow: hidden; background-color: rgb(255 255 255 / 1); font-family: 'Noto Sans SC',sans-serif">
     <div style="padding-left: 4rem; padding-right: 4rem; padding-top: 3rem">
       <div style="display: flex; align-items: center; gap: 0.75rem">
-        <span style="border-radius: 0.25rem; padding-left: 0.75rem; padding-right: 0.75rem; padding-top: 0.25rem; padding-bottom: 0.25rem; font-size: 13px; font-weight: 600; background: #E2E8F0; color: #2563EB">第 7 章 · 代码</span>
-        <span style="font-size: 13px; color: #64748B">examples/06_mcp_server.py</span>
+        <span style="border-radius: 0.25rem; padding-left: 0.75rem; padding-right: 0.75rem; padding-top: 0.25rem; padding-bottom: 0.25rem; font-size: 13px; font-weight: 600; background: #E2E8F0; color: #2563EB">第 8 章 · 阶段 C</span>
+        <span style="font-size: 13px; color: #64748B">MCP（Model Context Protocol）</span>
       </div>
-      <h2 style="margin-top: 0.75rem; font-size: 38px; font-weight: 700; color: #0F172A; font-family: 'Montserrat','Noto Sans SC',sans-serif">@mcp.tool() 一行暴露工具</h2>
+      <h2 style="margin-top: 0.75rem; font-size: 38px; font-weight: 700; color: #0F172A; font-family: 'Montserrat','Noto Sans SC',sans-serif">MCP：N×M → N+M 的适配地狱</h2>
     </div>
 
-    <div style="margin-top: 1.5rem; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1.5rem; padding-left: 4rem; padding-right: 4rem">
-      <div style="grid-column: span 3 / span 3">
-        <div style="overflow: hidden; border-radius: 0.5rem; background: #F8FAFC; border: 1px solid #E2E8F0">
-          <div style="display: flex; align-items: center; justify-content: space-between; padding-left: 1.25rem; padding-right: 1.25rem; padding-top: 0.625rem; padding-bottom: 0.625rem; background: #F1F5F9; border-bottom: 1px solid #E2E8F0">
-            <div style="display: flex; align-items: center; gap: 0.5rem">
-              <span style="height: 0.75rem; width: 0.75rem; border-radius: 9999px; background: #F87171"></span>
-              <span style="height: 0.75rem; width: 0.75rem; border-radius: 9999px; background: #D97706"></span>
-              <span style="height: 0.75rem; width: 0.75rem; border-radius: 9999px; background: #059669"></span>
-              <span style="margin-left: 0.75rem; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; font-size: 13px; color: #64748B">06_mcp_server.py</span>
-            </div>
-            <span style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; font-size: 12px; color: #0891B2">FastMCP</span>
-          </div>
-          <pre style="font-feature-settings: normal; font-variation-settings: normal; padding-left: 1.5rem; padding-right: 1.5rem; padding-top: 1.25rem; padding-bottom: 1.25rem; font-size: 15px; line-height: 1.65; font-family: Consolas,'Courier New',monospace; color: #1E293B"><span style="color: #64748B"> 1</span>  <span style="color: #7C3AED">from</span> <span style="color: #2563EB">mcp.server.fastmcp</span> <span style="color: #7C3AED">import</span> <span style="color: #D97706">FastMCP</span>
-<span style="color: #64748B"> 2</span>
-<span style="color: #64748B"> 3</span>  <span style="color: #334155">mcp</span> = <span style="color: #D97706">FastMCP</span>(<span style="color: #15803D">"enterprise-db-tools"</span>)
-<span style="color: #64748B"> 4</span>
-<span style="color: #64748B"> 5</span>  <span style="color: #0891B2">@mcp.tool()</span>
-<span style="color: #64748B"> 6</span>  <span style="color: #7C3AED">def</span> <span style="color: #0891B2">query_employee</span>(<span style="color: #334155">emp_id</span>: <span style="color: #2563EB">str</span>) -&gt; <span style="color: #2563EB">dict</span>:
-<span style="color: #64748B"> 7</span>      <span style="color: #15803D">"""根据员工 ID 查询员工信息。"""</span>
-<span style="color: #64748B"> 8</span>      <span style="color: #7C3AED">return</span> <span style="color: #334155">db</span>.<span style="color: #0891B2">get</span>(<span style="color: #334155">emp_id</span>, {<span style="color: #15803D">"error"</span>: <span style="color: #15803D">f"员工 {emp_id} 不存在"</span>})
-<span style="color: #64748B"> 9</span>
-<span style="color: #64748B">10</span>  <span style="color: #64748B"># Client 侧：发现 + 调用</span>
-<span style="color: #64748B">11</span>  <span style="color: #334155">tools</span> = <span style="color: #7C3AED">await</span> <span style="color: #334155">session</span>.<span style="color: #0891B2">list_tools</span>()
-<span style="color: #64748B">12</span>  <span style="color: #334155">result</span> = <span style="color: #7C3AED">await</span> <span style="color: #334155">session</span>.<span style="color: #0891B2">call_tool</span>(<span style="color: #15803D">"query_employee"</span>, {<span style="color: #15803D">"emp_id"</span>: <span style="color: #15803D">"E001"</span>})</pre>
+    <div style="margin-top: 1.5rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; padding-left: 4rem; padding-right: 4rem">
+      <div style="border-radius: 0.5rem; padding: 1.5rem; background: #F1F5F9; border: 1px solid #E2E8F0">
+        <div style="margin-bottom: 0.5rem; font-size: 16px; font-weight: 600; color: #F87171">MCP 出现前</div>
+        <p style="font-size: 15px; line-height: 1.625; color: #334155">每个 Agent 自己接工具，N 个 Agent × M 个系统 = <span style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; font-size: 18px; color: #F87171">N×M</span> 份适配代码。</p>
+      </div>
+      <div style="border-radius: 0.5rem; padding: 1.5rem; background: #F1F5F9; border: 1px solid #E2E8F0">
+        <div style="margin-bottom: 0.5rem; font-size: 16px; font-weight: 600; color: #059669">用 MCP 后</div>
+        <p style="font-size: 15px; line-height: 1.625; color: #334155">标准化 "LLM ↔ 工具" 协议，N 个 Agent + M 个系统 = <span style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; font-size: 18px; color: #059669">N+M</span> 份实现。</p>
+      </div>
+    </div>
+
+    <div style="margin-top: 1.5rem; padding-left: 4rem; padding-right: 4rem">
+      <div style="margin-bottom: 0.75rem; font-size: 15px; font-weight: 600; letter-spacing: 0.025em; color: #64748B">三件套 · 类比 gRPC</div>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem">
+        <div style="border-radius: 0.5rem; padding: 1.5rem; background: #F1F5F9; border: 1px solid #E2E8F0">
+          <div style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; font-size: 16px; font-weight: 700; color: #2563EB">Server</div>
+          <p style="margin-top: 0.5rem; font-size: 14.5px; line-height: 1.625; color: #334155">暴露工具的服务端（stdio / SSE / WebSocket）</p>
+        </div>
+        <div style="border-radius: 0.5rem; padding: 1.5rem; background: #F1F5F9; border: 1px solid #E2E8F0">
+          <div style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; font-size: 16px; font-weight: 700; color: #0891B2">Client</div>
+          <p style="margin-top: 0.5rem; font-size: 14.5px; line-height: 1.625; color: #334155">发现并调用工具的客户端（通常是 Agent）</p>
+        </div>
+        <div style="border-radius: 0.5rem; padding: 1.5rem; background: #F1F5F9; border: 1px solid #E2E8F0">
+          <div style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; font-size: 16px; font-weight: 700; color: #7C3AED">Tool</div>
+          <p style="margin-top: 0.5rem; font-size: 14.5px; line-height: 1.625; color: #334155">被暴露的具体能力（docstring 自动转 description）</p>
         </div>
       </div>
+    </div>
 
-      <div style="grid-column: span 2 / span 2">
-        <div style="border-radius: 0.5rem; padding: 1.25rem; background: #F1F5F9; border: 1px solid #E2E8F0">
-          <div style="margin-bottom: 0.5rem; font-size: 15px; font-weight: 600; color: #0891B2">装饰器即注册</div>
-          <p style="font-size: 15px; line-height: 1.625; color: #334155"><span style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; font-size: 13px; color: #D97706">@mcp.tool()</span> 把普通函数变成 Agent 可调工具（Java 注解 <span style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; color: #D97706">@RpcMethod</span>）。</p>
-        </div>
-        <div style="border-radius: 0.5rem; padding: 1.25rem; margin-top: calc(1rem * calc(1 - 0)); margin-bottom: calc(1rem * 0); background: #F1F5F9; border: 1px solid #E2E8F0">
-          <div style="margin-bottom: 0.5rem; font-size: 15px; font-weight: 600; color: #2563EB">docstring 工程</div>
-          <p style="font-size: 15px; line-height: 1.625; color: #334155">函数 docstring 自动转 Tool 描述、类型提示自动转 JSON Schema。</p>
-        </div>
-        <div style="border-radius: 0.5rem; padding: 1.25rem; margin-top: calc(1rem * calc(1 - 0)); margin-bottom: calc(1rem * 0); background: #F1F5F9; border: 1px solid #E2E8F0">
-          <div style="margin-bottom: 0.5rem; font-size: 15px; font-weight: 600; color: #7C3AED">async / await</div>
-          <p style="font-size: 15px; line-height: 1.625; color: #334155">异步调用，类比 WebFlux 的响应式，第 8 章详解。</p>
-        </div>
-        <div style="border-radius: 0.5rem; padding: 1.25rem; margin-top: calc(1rem * calc(1 - 0)); margin-bottom: calc(1rem * 0); background: #EFF6FF; border-left: 3px solid #7C3AED">
-          <p style="font-size: 15px; color: #334155">💡 一个 Agent 接公司 N 个内部系统，不必每个手写适配。</p>
-        </div>
+    <div style="margin-top: 1.5rem; padding-left: 4rem; padding-right: 4rem">
+      <div style="display: flex; align-items: center; gap: 1rem; border-radius: 0.5rem; padding-left: 1.5rem; padding-right: 1.5rem; padding-top: 1rem; padding-bottom: 1rem; background: #EFF6FF; border-left: 3px solid #7C3AED">
+        <span style="font-size: 15px; font-weight: 600; color: #7C3AED">与 LangChain Tool 的区别</span>
+        <p style="font-size: 16px; color: #1E293B">MCP 是<span style="font-weight: 600; color: #0891B2">跨进程 / 跨语言 / 可复用</span>的标准协议——一个 Server 可被多个 Agent 共享。</p>
       </div>
     </div>
   </div>

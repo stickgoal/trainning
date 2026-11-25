@@ -29,71 +29,64 @@
 <div class="slide-page" style="position: relative; height: 810px; width: 1440px; overflow: hidden; background-color: rgb(255 255 255 / 1); font-family: 'Noto Sans SC',sans-serif">
     <div style="padding-left: 4rem; padding-right: 4rem; padding-top: 3rem">
       <div style="display: flex; align-items: center; gap: 0.75rem">
-        <span style="border-radius: 0.25rem; padding-left: 0.75rem; padding-right: 0.75rem; padding-top: 0.25rem; padding-bottom: 0.25rem; font-size: 13px; font-weight: 600; background: #E2E8F0; color: #2563EB">第 3 章 · 阶段 B</span>
-        <span style="font-size: 13px; color: #64748B">LangChain</span>
+        <span style="border-radius: 0.25rem; padding-left: 0.75rem; padding-right: 0.75rem; padding-top: 0.25rem; padding-bottom: 0.25rem; font-size: 13px; font-weight: 600; background: #E2E8F0; color: #2563EB">第 3 章 · 代码</span>
+        <span style="font-size: 13px; color: #64748B">examples/01_agent_loop.py</span>
       </div>
-      <h2 style="margin-top: 0.75rem; font-size: 38px; font-weight: 700; color: #0F172A; font-family: 'Montserrat','Noto Sans SC',sans-serif">LangChain：把胶水代码组件化</h2>
+      <h2 style="margin-top: 0.75rem; font-size: 38px; font-weight: 700; color: #0F172A; font-family: 'Montserrat','Noto Sans SC',sans-serif">Agent Loop 最小实现：循环 + 终止条件</h2>
     </div>
 
-    <div style="margin-top: 1.5rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; padding-left: 4rem; padding-right: 4rem">
-      <div style="border-radius: 0.5rem; padding: 1.5rem; background: #F1F5F9; border: 1px solid #E2E8F0">
-        <div style="margin-bottom: 0.5rem; font-size: 15px; font-weight: 600; color: #F87171">不用 LangChain</div>
-        <p style="font-size: 15px; line-height: 1.625; color: #334155">每个项目重写 Prompt / 检索 / 记忆的胶水代码，不可复用、难以维护。</p>
+    <div style="margin-top: 1.5rem; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1.5rem; padding-left: 4rem; padding-right: 4rem">
+      <div style="grid-column: span 3 / span 3">
+        <div style="overflow: hidden; border-radius: 0.5rem; background: #F8FAFC; border: 1px solid #E2E8F0">
+          <div style="display: flex; align-items: center; justify-content: space-between; padding-left: 1.25rem; padding-right: 1.25rem; padding-top: 0.625rem; padding-bottom: 0.625rem; background: #F1F5F9; border-bottom: 1px solid #E2E8F0">
+            <div style="display: flex; align-items: center; gap: 0.5rem">
+              <span style="height: 0.75rem; width: 0.75rem; border-radius: 9999px; background: #F87171"></span>
+              <span style="height: 0.75rem; width: 0.75rem; border-radius: 9999px; background: #D97706"></span>
+              <span style="height: 0.75rem; width: 0.75rem; border-radius: 9999px; background: #059669"></span>
+              <span style="margin-left: 0.75rem; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; font-size: 13px; color: #64748B">01_agent_loop.py</span>
+            </div>
+            <span style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; font-size: 12px; color: #0891B2">Agent Loop</span>
+          </div>
+          <pre style="font-feature-settings: normal; font-variation-settings: normal; padding-left: 1.5rem; padding-right: 1.5rem; padding-top: 1.25rem; padding-bottom: 1.25rem; font-size: 15px; line-height: 1.7; font-family: Consolas,'Courier New',monospace; color: #1E293B"><span style="color: #64748B"> 1</span>  <span style="color: #64748B"># Agent Loop：观察 → 推理 → 行动 → 再观察，循环直到完成</span>
+<span style="color: #64748B"> 2</span>  <span style="color: #334155">messages</span> = [{<span style="color: #15803D">"role"</span>: <span style="color: #15803D">"user"</span>, <span style="color: #15803D">"content"</span>: <span style="color: #15803D">"北京天气怎么样？"</span>}]
+<span style="color: #64748B"> 3</span>
+<span style="color: #64748B"> 4</span>  <span style="color: #2563EB">for</span> <span style="color: #334155">step</span> <span style="color: #2563EB">in</span> <span style="color: #0891B2">range</span>(<span style="color: #334155">MAX_ITER</span>):    <span style="color: #64748B"># 保险丝：防止停不下来</span>
+<span style="color: #64748B"> 5</span>      <span style="color: #334155">resp</span> = <span style="color: #334155">client</span>.<span style="color: #334155">chat</span>.<span style="color: #334155">completions</span>.<span style="color: #0891B2">create</span>(
+<span style="color: #64748B"> 6</span>          <span style="color: #334155">model</span>=<span style="color: #15803D">"deepseek-chat"</span>, <span style="color: #334155">messages</span>=<span style="color: #334155">messages</span>, <span style="color: #334155">tools</span>=<span style="color: #334155">TOOLS</span>)
+<span style="color: #64748B"> 7</span>      <span style="color: #334155">msg</span> = <span style="color: #334155">resp</span>.<span style="color: #334155">choices</span>[<span style="color: #C2410C">0</span>].<span style="color: #334155">message</span>
+<span style="color: #64748B"> 8</span>      <span style="color: #334155">messages</span>.<span style="color: #0891B2">append</span>(<span style="color: #334155">msg</span>)            <span style="color: #64748B"># 决策也写进历史</span>
+<span style="color: #64748B"> 9</span>
+<span style="color: #64748B">10</span>      <span style="color: #2563EB">if not</span> <span style="color: #334155">msg</span>.<span style="color: #334155">tool_calls</span>:          <span style="color: #64748B"># 终止条件：不再要工具</span>
+<span style="color: #64748B">11</span>          <span style="color: #2563EB">break</span>                     <span style="color: #64748B"># → 最终答案已生成</span>
+<span style="color: #64748B">12</span>
+<span style="color: #64748B">13</span>      <span style="color: #2563EB">for</span> <span style="color: #334155">call</span> <span style="color: #2563EB">in</span> <span style="color: #334155">msg</span>.<span style="color: #334155">tool_calls</span>:     <span style="color: #64748B"># 执行 LLM 点名的工具</span>
+<span style="color: #64748B">14</span>          <span style="color: #334155">result</span> = <span style="color: #334155">TOOLBOX</span>[<span style="color: #334155">call</span>.<span style="color: #334155">function</span>.<span style="color: #334155">name</span>](
+<span style="color: #64748B">15</span>              **<span style="color: #2563EB">json</span>.<span style="color: #0891B2">loads</span>(<span style="color: #334155">call</span>.<span style="color: #334155">function</span>.<span style="color: #334155">arguments</span>))
+<span style="color: #64748B">16</span>          <span style="color: #334155">messages</span>.<span style="color: #0891B2">append</span>({          <span style="color: #64748B"># 结果回灌 → 下一圈观察</span>
+<span style="color: #64748B">17</span>              <span style="color: #15803D">"role"</span>: <span style="color: #15803D">"tool"</span>, <span style="color: #15803D">"tool_call_id"</span>: <span style="color: #334155">call</span>.<span style="color: #334155">id</span>, <span style="color: #15803D">"content"</span>: <span style="color: #334155">result</span>})</pre>
+        </div>
       </div>
-      <div style="border-radius: 0.5rem; padding: 1.5rem; background: #F1F5F9; border: 1px solid #E2E8F0">
-        <div style="margin-bottom: 0.5rem; font-size: 15px; font-weight: 600; color: #059669">用 LangChain</div>
-        <p style="font-size: 15px; line-height: 1.625; color: #334155">把组件标准化、可复用、可组合，像搭积木一样拼 LLM 应用。</p>
-      </div>
-    </div>
 
-    <div style="margin-top: 1.5rem; padding-left: 4rem; padding-right: 4rem">
-      <div style="margin-bottom: 0.75rem; font-size: 15px; font-weight: 600; letter-spacing: 0.025em; color: #64748B">9 大组件 · 按职责分类</div>
-      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem">
-        <div style="border-radius: 0.25rem; padding: 0.875rem; background: #F1F5F9; border: 1px solid #E2E8F0">
-          <div style="font-size: 15px; font-weight: 600; color: #2563EB">Chat Model</div>
-          <div style="margin-top: 0.125rem; font-size: 12.5px; color: #64748B">统一 LLM 调用接口</div>
+      <div style="grid-column: span 2 / span 2">
+        <div style="border-radius: 0.5rem; padding: 1.25rem; background: #F1F5F9; border: 1px solid #E2E8F0">
+          <div style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; font-size: 13px; font-weight: 700; color: #2563EB">终止条件</div>
+          <div style="margin-top: 0.25rem; font-size: 14px; color: #334155">不再返回 <span style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; color: #0891B2">tool_calls</span> = LLM 已给出最终答案</div>
         </div>
-        <div style="border-radius: 0.25rem; padding: 0.875rem; background: #F1F5F9; border: 1px solid #E2E8F0">
-          <div style="font-size: 15px; font-weight: 600; color: #2563EB">Prompt Template</div>
-          <div style="margin-top: 0.125rem; font-size: 12.5px; color: #64748B">变量插值复用提示词</div>
+        <div style="border-radius: 0.5rem; padding: 1.25rem; margin-top: calc(1rem * calc(1 - 0)); margin-bottom: calc(1rem * 0); background: #F1F5F9; border: 1px solid #E2E8F0">
+          <div style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; font-size: 13px; font-weight: 700; color: #0891B2">messages 持续追加</div>
+          <div style="margin-top: 0.25rem; font-size: 14px; color: #334155">决策与工具结果都进历史——Memory 的雏形</div>
         </div>
-        <div style="border-radius: 0.25rem; padding: 0.875rem; background: #F1F5F9; border: 1px solid #E2E8F0">
-          <div style="font-size: 15px; font-weight: 600; color: #2563EB">Runnable / Chain</div>
-          <div style="margin-top: 0.125rem; font-size: 12.5px; color: #64748B">统一抽象与流水线</div>
+        <div style="border-radius: 0.5rem; padding: 1.25rem; margin-top: calc(1rem * calc(1 - 0)); margin-bottom: calc(1rem * 0); background: #F1F5F9; border: 1px solid #E2E8F0">
+          <div style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; font-size: 13px; font-weight: 700; color: #7C3AED">MAX_ITER 保险丝</div>
+          <div style="margin-top: 0.25rem; font-size: 14px; color: #334155">上限兜底，防止 LLM 陷入死循环烧 token</div>
         </div>
-        <div style="border-radius: 0.25rem; padding: 0.875rem; background: #F1F5F9; border: 1px solid #E2E8F0">
-          <div style="font-size: 15px; font-weight: 600; color: #0891B2">Retriever</div>
-          <div style="margin-top: 0.125rem; font-size: 12.5px; color: #64748B">检索器接口</div>
-        </div>
-        <div style="border-radius: 0.25rem; padding: 0.875rem; background: #F1F5F9; border: 1px solid #E2E8F0">
-          <div style="font-size: 15px; font-weight: 600; color: #0891B2">Vector Store</div>
-          <div style="margin-top: 0.125rem; font-size: 12.5px; color: #64748B">向量存储</div>
-        </div>
-        <div style="border-radius: 0.25rem; padding: 0.875rem; background: #F1F5F9; border: 1px solid #E2E8F0">
-          <div style="font-size: 15px; font-weight: 600; color: #0891B2">Memory</div>
-          <div style="margin-top: 0.125rem; font-size: 12.5px; color: #64748B">跨轮对话状态</div>
-        </div>
-        <div style="border-radius: 0.25rem; padding: 0.875rem; background: #F1F5F9; border: 1px solid #E2E8F0">
-          <div style="font-size: 15px; font-weight: 600; color: #7C3AED">Tool</div>
-          <div style="margin-top: 0.125rem; font-size: 12.5px; color: #64748B">函数 → 工具</div>
-        </div>
-        <div style="border-radius: 0.25rem; padding: 0.875rem; background: #F1F5F9; border: 1px solid #E2E8F0">
-          <div style="font-size: 15px; font-weight: 600; color: #7C3AED">Agent</div>
-          <div style="margin-top: 0.125rem; font-size: 12.5px; color: #64748B">LLM + Tool 决策循环</div>
-        </div>
-        <div style="border-radius: 0.25rem; padding: 0.875rem; background: #F1F5F9; border: 1px solid #E2E8F0">
-          <div style="font-size: 15px; font-weight: 600; color: #7C3AED">Output Parser</div>
-          <div style="margin-top: 0.125rem; font-size: 12.5px; color: #64748B">结构化输出</div>
+        <div style="border-radius: 0.5rem; padding: 1.25rem; margin-top: calc(1rem * calc(1 - 0)); margin-bottom: calc(1rem * 0); background: #EFF6FF; border-left: 3px solid #2563EB">
+          <p style="font-size: 14.5px; line-height: 1.625; color: #334155">💡 这 17 行就是所有框架 Agent 的内核——LangChain / LangGraph 只是把 while 循环换成了更高级的封装。</p>
         </div>
       </div>
     </div>
 
-    <div style="margin-top: 1.5rem; padding-left: 4rem; padding-right: 4rem">
-      <div style="display: flex; align-items: center; gap: 1rem; border-radius: 0.5rem; padding-left: 1.5rem; padding-right: 1.5rem; padding-top: 1rem; padding-bottom: 1rem; background: #EFF6FF; border-left: 3px solid #0891B2">
-        <span style="font-size: 15px; font-weight: 600; color: #0891B2">LCEL 精髓</span>
-        <p style="font-size: 16px; color: #1E293B">所有组件都是 <span style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; color: #D97706">Runnable</span>，用 <span style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; font-size: 18px; color: #0891B2">|</span> 串联成流水线 —— 类比 Java <span style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; color: #15803D">Stream.map().filter().collect()</span></p>
-      </div>
-    </div>
+    <div style="position: absolute; bottom: 2.5rem; right: 6rem; font-size: 14px; color: #475569">Python AI Agent 快速扫盲 · 12 / 43</div>
   </div>
 </body>
 </html>

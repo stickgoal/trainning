@@ -1,0 +1,123 @@
+[
+  {
+    "id": "C01",
+    "question": "重庆校区现在有哪些专业方向？",
+    "expectedDocKey": "policy-07-chongqing-campus",
+    "tags": ["校区", "课程"]
+  },
+  {
+    "id": "C02",
+    "question": "学费多少钱？",
+    "expectedDocKey": "policy-07-chongqing-campus",
+    "tags": ["费用"]
+  },
+  {
+    "id": "C03",
+    "question": "Java 智能体开发要学多久？",
+    "expectedDocKey": "policy-07-chongqing-campus",
+    "tags": ["课程"]
+  },
+  {
+    "id": "C04",
+    "question": "车载测试方向的就业岗位有哪些？",
+    "expectedDocKey": "policy-07-chongqing-campus",
+    "tags": ["就业", "课程"]
+  },
+  {
+    "id": "C05",
+    "question": "嵌入式开发需要什么基础？",
+    "expectedDocKey": "policy-07-chongqing-campus",
+    "tags": ["课程"]
+  },
+  {
+    "id": "C06",
+    "question": "就业有什么保障？找不到工作会退学费吗？",
+    "expectedDocKey": "policy-07-chongqing-campus",
+    "tags": ["就业"]
+  },
+  {
+    "id": "C07",
+    "question": "老学员推荐新学员有优惠吗？",
+    "expectedDocKey": "policy-07-chongqing-campus",
+    "tags": ["招生"]
+  },
+  {
+    "id": "C08",
+    "question": "校区在哪个位置？怎么去？",
+    "expectedDocKey": "policy-07-chongqing-campus",
+    "tags": ["校区服务"]
+  },
+  {
+    "id": "C09",
+    "question": "课程内容包含哪些阶段？",
+    "expectedDocKey": "policy-07-chongqing-campus",
+    "tags": ["课程"]
+  },
+  {
+    "id": "C10",
+    "question": "师资力量怎么样？有哪些老师？",
+    "expectedDocKey": "policy-07-chongqing-campus",
+    "tags": ["课程", "校区服务"]
+  },
+  {
+    "id": "C11",
+    "question": "学不会可以重学吗？",
+    "expectedDocKey": "policy-07-chongqing-campus",
+    "tags": ["教学管理"]
+  },
+  {
+    "id": "C12",
+    "question": "开课前能试听吗？",
+    "expectedDocKey": "policy-07-chongqing-campus",
+    "tags": ["教学管理", "招生"]
+  },
+  {
+    "id": "C13",
+    "question": "几个方向分别多长时间？",
+    "expectedDocKey": "policy-07-chongqing-campus",
+    "tags": ["课程"]
+  },
+  {
+    "id": "C14",
+    "question": "毕业一般能拿多少工资？",
+    "expectedDocKey": "policy-07-chongqing-campus",
+    "tags": ["就业"]
+  },
+  {
+    "id": "C15",
+    "question": "校区有哪些教室和实训场地？",
+    "expectedDocKey": "policy-07-chongqing-campus",
+    "tags": ["校区服务"]
+  },
+  {
+    "id": "C16",
+    "question": "车载测试要学哪些工具？",
+    "expectedDocKey": "policy-07-chongqing-campus",
+    "tags": ["课程"]
+  },
+  {
+    "id": "C17",
+    "question": "7 天内可以全额退费吗？",
+    "expectedDocKey": "policy-07-chongqing-campus",
+    "acceptableDocKeys": [],
+    "tags": ["退费"]
+  },
+  {
+    "id": "C18",
+    "question": "报名需要什么条件？",
+    "expectedDocKey": "policy-07-chongqing-campus",
+    "tags": ["招生"]
+  },
+  {
+    "id": "C19",
+    "question": "车载嵌入式开发有哪四个阶段？",
+    "expectedDocKey": "policy-07-chongqing-campus",
+    "tags": ["课程"]
+  },
+  {
+    "id": "C20",
+    "question": "平时怎么管理学习？有没有晚自习？",
+    "expectedDocKey": "policy-07-chongqing-campus",
+    "tags": ["教学管理"]
+  }
+]

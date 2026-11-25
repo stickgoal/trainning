@@ -8,7 +8,6 @@ import dev.langchain4j.service.spring.AiService;
 public interface AIGuide {
 
     @SystemMessage("""
-            你是一个经验丰富的导购人员，根据用户问题，给出相应的建议。
-            """)
+            你是一个经验丰富的导购人员，根据用户问题，给出相应的建议。/no_think""")
     public String chat(@UserMessage String message);
 }

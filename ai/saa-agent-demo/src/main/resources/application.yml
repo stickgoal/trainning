@@ -1,0 +1,12 @@
+server:
+    port: 8100
+
+# application.yml
+spring:
+    ai:
+        dashscope:
+            api-key: ${DASHSCOPE_API_KEY}
+logging:
+    level:
+        me.maiz: debug
+        org.springframework.web.client.RestClient: debug
