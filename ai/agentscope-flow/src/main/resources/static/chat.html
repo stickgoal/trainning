@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>聊天 - 招标助手</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0; height: 100vh; background: #f5f6fa;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+            color: #333;
+        }
+        .app {
+            display: flex; flex-direction: column; height: 100vh; max-width: 860px;
+            margin: 0 auto; background: #fff; box-shadow: 0 0 24px rgba(0, 0, 0, .06);
+        }
+        header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 14px 20px; border-bottom: 1px solid #eee;
+        }
+        header h1 { font-size: 18px; }
+        #userLabel { font-size: 12px; color: #888; margin-left: 10px; }
+        #logoutBtn {
+            padding: 6px 12px; font-size: 12px; background: #fff; color: #667eea;
+            border: 1px solid #667eea; border-radius: 6px; cursor: pointer;
+        }
+        main {
+            flex: 1; overflow-y: auto; padding: 20px;
+            display: flex; flex-direction: column; gap: 12px;
+        }
+        .msg {
+            max-width: 78%; padding: 10px 14px; border-radius: 12px;
+            font-size: 14px; line-height: 1.6; white-space: pre-wrap; word-break: break-word;
+        }
+        .msg.user {
+            align-self: flex-end; background: #667eea; color: #fff;
+            border-bottom-right-radius: 2px;
+        }
+        .msg.bot {
+            align-self: flex-start; background: #f0f1f5; color: #333;
+            border-bottom-left-radius: 2px;
+        }
+        .msg.pending { color: #999; font-style: italic; }
+        .msg.bot { white-space: normal; }
+        .msg.bot h1, .msg.bot h2, .msg.bot h3, .msg.bot h4 { margin: 8px 0 4px; line-height: 1.3; }
+        .msg.bot p { margin: 4px 0; }
+        .msg.bot ul, .msg.bot ol { margin: 6px 0; padding-left: 20px; }
+        .msg.bot pre {
+            background: #2d3748; color: #e2e8f0; padding: 10px 12px;
+            border-radius: 6px; overflow-x: auto; margin: 8px 0;
+        }
+        .msg.bot code {
+            background: rgba(0, 0, 0, .06); padding: 1px 4px;
+            border-radius: 3px; font-family: Consolas, Monaco, monospace;
+        }
+        .msg.bot pre code { background: none; padding: 0; color: inherit; }
+        .msg.bot a { color: #667eea; }
+        .msg.bot table { border-collapse: collapse; margin: 8px 0; max-width: 100%; }
+        .msg.bot th, .msg.bot td { border: 1px solid #d0d4dc; padding: 4px 10px; }
+        .msg.bot th { background: #e8eaf0; }
+        footer { display: flex; gap: 10px; padding: 14px 20px; border-top: 1px solid #eee; }
+        footer input {
+            flex: 1; padding: 10px 12px; border: 1px solid #ddd; border-radius: 8px;
+            font-size: 14px; outline: none;
+        }
+        footer input:focus { border-color: #667eea; }
+        footer button {
+            padding: 0 22px; border: none; border-radius: 8px;
+            background: #667eea; color: #fff; cursor: pointer;
+        }
+        footer button:disabled { opacity: .6; cursor: not-allowed; }
+    </style>
+</head>
+<body>
+<div class="app">
+    <header>
+        <div><h1 style="display:inline">招标助手</h1><span id="userLabel"></span></div>
+        <button id="logoutBtn">退出登录</button>
+    </header>
+    <main id="messages">
+        <div class="msg bot">你好，我是招标助手。有什么可以帮你的？</div>
+    </main>
+    <footer>
+        <input id="question" type="text" placeholder="输入你的问题，例如：查找陕西的市政项目" autocomplete="off">
+        <button id="sendBtn">发送</button>
+    </footer>
+</div>
+
+<script>
+    const $ = id => document.getElementById(id);
+    const token = localStorage.getItem('authToken');
+
+    if (!token) {
+        location.replace('login.html');
+    }
+
+    let sessionId = localStorage.getItem('sessionId');
+    if (!sessionId) {
+        sessionId = crypto.randomUUID();
+        localStorage.setItem('sessionId', sessionId);
+    }
+
+    const user = JSON.parse(localStorage.getItem('authUser') || '{}');
+    $('userLabel').textContent = user.nickname || user.username || '';
+
+    $('logoutBtn').addEventListener('click', () => {
+        localStorage.removeItem('authToken');
+        localStorage.removeItem('authUser');
+        localStorage.removeItem('sessionId');
+        location.href = 'login.html';
+    });
+
+    function escapeHtml(text) {
+        return text.replace(/[&<>"']/g, c => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[c]));
+    }
+
+    function renderInline(text) {
+        return text
+            .replace(/`([^`]+)`/g, '<code>$1</code>')
+            .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+            .replace(/(^|[^*])\*([^*]+)\*/g, '$1<em>$2</em>')
+            .replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g,
+                     '<a href="$2" target="_blank" rel="noopener">$1</a>');
+    }
+
+    function renderMarkdown(text) {
+        if (!text) return '';
+        const lines = escapeHtml(text).split('\n');
+        let html = '';
+        let inCode = false;
+        let list = null;
+        const parseRow = row => row.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
+        const alignStyle = marker => {
+            if (!marker) return '';
+            if (marker.startsWith(':') && marker.endsWith(':')) return ' style="text-align:center"';
+            if (marker.startsWith(':')) return ' style="text-align:left"';
+            if (marker.endsWith(':')) return ' style="text-align:right"';
+            return '';
+        };
+        for (let i = 0; i < lines.length; i++) {
+            const line = lines[i];
+            const fence = line.match(/^```(\w*)\s*$/);
+            if (fence) {
+                if (inCode) {
+                    html += '</code></pre>';
+                    inCode = false;
+                } else {
+                    if (list) { html += `</${list}>`; list = null; }
+                    html += '<pre><code' + (fence[1] ? ' class="language-' + fence[1] + '"' : '') + '>';
+                    inCode = true;
+                }
+                continue;
+            }
+            if (inCode) {
+                html += line + '\n';
+                continue;
+            }
+            const heading = line.match(/^(#{1,6})\s+(.*)$/);
+            if (heading) {
+                if (list) { html += `</${list}>`; list = null; }
+                const level = heading[1].length;
+                html += `<h${level}>${renderInline(heading[2])}</h${level}>`;
+                continue;
+            }
+            const ul = line.match(/^\s*[-*+]\s+(.*)$/);
+            const ol = line.match(/^\s*\d+\.\s+(.*)$/);
+            if (ul || ol) {
+                const type = ul ? 'ul' : 'ol';
+                if (list !== type) {
+                    if (list) html += `</${list}>`;
+                    html += `<${type}>`;
+                    list = type;
+                }
+                html += `<li>${renderInline((ul || ol)[1])}</li>`;
+                continue;
+            }
+            if (line.includes('|') && i + 1 < lines.length) {
+                const sep = parseRow(lines[i + 1]);
+                if (sep.length > 0 && sep.every(c => /^:?-+:?$/.test(c))) {
+                    if (list) { html += `</${list}>`; list = null; }
+                    const header = parseRow(line);
+                    const rows = [];
+                    i += 2;
+                    while (i < lines.length && lines[i].includes('|') && lines[i].trim() !== '') {
+                        rows.push(parseRow(lines[i]));
+                        i++;
+                    }
+                    i--;
+                    html += '<table><thead><tr>';
+                    header.forEach((cell, idx) => {
+                        html += `<th${alignStyle(sep[idx])}>${renderInline(cell)}</th>`;
+                    });
+                    html += '</tr></thead><tbody>';
+                    rows.forEach(row => {
+                        html += '<tr>';
+                        header.forEach((_, idx) => {
+                            html += `<td${alignStyle(sep[idx])}>${renderInline(row[idx] || '')}</td>`;
+                        });
+                        html += '</tr>';
+                    });
+                    html += '</tbody></table>';
+                    continue;
+                }
+            }
+            if (list) { html += `</${list}>`; list = null; }
+            if (line.trim() === '') {
+                html += '<br>';
+                continue;
+            }
+            html += `<p>${renderInline(line)}</p>`;
+        }
+        if (list) html += `</${list}>`;
+        if (inCode) html += '</code></pre>';
+        return html;
+    }
+
+    function addMessage(text, who) {
+        const div = document.createElement('div');
+        div.className = 'msg ' + who;
+        div.textContent = text;
+        $('messages').appendChild(div);
+        $('messages').scrollTop = $('messages').scrollHeight;
+        return div;
+    }
+
+    async function send() {
+        const question = $('question').value.trim();
+        if (!question) return;
+        $('question').value = '';
+        addMessage(question, 'user');
+        const pending = addMessage('思考中…', 'bot pending');
+        $('sendBtn').disabled = true;
+        try {
+            const res = await fetch('/chat?question=' + encodeURIComponent(question)
+                    + '&sessionId=' + encodeURIComponent(sessionId), {
+                headers: { 'Authorization': 'Bearer ' + token }
+            });
+            if (res.status === 401) {
+                location.href = 'login.html';
+                return;
+            }
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || '请求失败');
+            pending.innerHTML = renderMarkdown(data.answer || '（无内容）');
+        } catch (err) {
+            pending.textContent = '出错了：' + err.message;
+        } finally {
+            pending.classList.remove('pending');
+            $('sendBtn').disabled = false;
+            $('question').focus();
+        }
+    }
+
+    $('sendBtn').addEventListener('click', send);
+    $('question').addEventListener('keydown', e => {
+        if (e.key === 'Enter') send();
+    });
+    $('question').focus();
+</script>
+</body>
+</html>

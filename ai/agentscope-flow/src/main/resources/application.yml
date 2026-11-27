@@ -1,0 +1,44 @@
+server:
+    port: 10087
+spring:
+    application:
+        name: agentscope-flow
+    datasource:
+        url: jdbc:mysql://localhost:3306/agentscope_demo?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&createDatabaseIfNotExist=true
+        driver-class-name: com.mysql.cj.jdbc.Driver
+        username: root
+        password: root123
+    sql:
+        init:
+            mode: always
+            schema-locations: classpath:db/schema.sql
+mybatis-plus:
+    configuration:
+        map-underscore-to-camel-case: true
+    global-config:
+        db-config:
+            id-type: auto
+jwt:
+    secret: agentscope-flow-jwt-secret-key-change-it-in-production-32chars
+    expiration-ms: 86400000
+logging:
+    level:
+        io.agentscope: debug
+
+# ===== 投标方资质画像：评估子代理据此判断"是否合适" =====
+# 换成你们公司的真实资质即可，提示词不用改
+app:
+  company:
+    name: 示例建设集团有限公司
+    registered-capital: 6000 万元人民币
+    qualifications:
+      - 建筑工程施工总承包二级
+      - 安全生产许可证（有效期至 2027-06-30）
+    personnel:
+      - 建筑工程专业一级注册建造师 2 名，均持有安全生产考核合格证书（B 本）
+    regions:
+      - 北京
+      - 江西
+    max-contract-amount: 3000 万元
+    similar-projects:
+      - 某科研院所保障房修缮改造工程（合同额 1280 万元，工期 120 天）

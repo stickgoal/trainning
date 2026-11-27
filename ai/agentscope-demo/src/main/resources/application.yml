@@ -1,0 +1,28 @@
+server:
+    port: 10086
+spring:
+    application:
+        name: agentscope-demo
+    datasource:
+        url: jdbc:mysql://localhost:3306/agentscope_demo?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&createDatabaseIfNotExist=true
+        driver-class-name: com.mysql.cj.jdbc.Driver
+        username: root
+        password: root123
+    sql:
+        init:
+            mode: always
+            schema-locations: classpath:db/schema.sql
+mybatis-plus:
+    configuration:
+        map-underscore-to-camel-case: true
+    global-config:
+        db-config:
+            id-type: auto
+jwt:
+    secret: agentscope-demo-jwt-secret-key-change-it-in-production-32chars
+    expiration-ms: 86400000
+logging:
+    level:
+        io.agentscope.core.model.transport: info
+        io.agentscope: debug
+

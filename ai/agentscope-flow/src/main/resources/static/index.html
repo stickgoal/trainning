@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>加载中...</title>
+</head>
+<body>
+<script>
+    location.replace(localStorage.getItem('authToken') ? 'chatStream.html' : 'login.html');
+</script>
+</body>
+</html>
