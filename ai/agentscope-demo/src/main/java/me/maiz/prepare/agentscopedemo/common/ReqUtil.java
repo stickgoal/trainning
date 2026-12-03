@@ -2,6 +2,7 @@ package me.maiz.prepare.agentscopedemo.common;
 
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
+import io.agentscope.core.agent.RuntimeContext;
 import io.agentscope.harness.agent.gateway.SessionIdUtils;
 import me.maiz.prepare.agentscopedemo.exception.AuthException;
 import me.maiz.prepare.agentscopedemo.interceptor.JwtInterceptor;
@@ -26,10 +27,10 @@ public class ReqUtil {
         return String.valueOf(userId);
     }
 
-    public static String getSessionId(String sessionId) {
-        if(StrUtil.isBlank(sessionId)){
-            return IdUtil.nanoId();
-        }
-        return sessionId;
-    }
+   public static RuntimeContext getRuntimeCxt(String sessionId) {
+        return RuntimeContext.builder()
+                .userId(getUserId())
+                .sessionId(sessionId)
+                .build();
+   }
 }

@@ -1,20 +1,32 @@
 package me.maiz.prepare.agentscopedemo.domain;
 
-import lombok.Data;
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
+import com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.Setter;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
-@Data
-public class BiddingNotice{
+@Getter
+@Setter
+@TableName(value = "bidding_notice", autoResultMap = true)
+public class BiddingNotice {
 
     private static final DateTimeFormatter[] TIME_PATTERNS = {
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"),
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"),
             DateTimeFormatter.ofPattern("yyyy-MM-dd")
     };
+
+    @TableId(type = IdType.AUTO)
+    private Long id;
 
     /** 项目编号，如 GC-GCG261055X。 */
     private String noticeId = "";
@@ -38,6 +50,8 @@ public class BiddingNotice{
     private String purchaser = "";
 
     /** 特定资格要求原文，逐条保留。 */
+    @TableField(typeHandler = JacksonTypeHandler.class)
+    @Setter(AccessLevel.NONE)
     private List<String> requirements = new ArrayList<>();
 
     /** 是否接受联合体投标。 */
@@ -56,20 +70,20 @@ public class BiddingNotice{
     private String sourceUrl = "";
 
     /**
-     * 解析投标截止时间。
+     * 自定义 setter，保证 requirements 永远不为 null。
      *
-     * <p>教学要点：解析失败返回 {@code null}（表示"未知"），
-     * 而不是返回一个默认值。因为在投标场景里，"时间未知"绝不能被当成"时间充裕"。
+     * <p>MyBatis-Plus 通过 JacksonTypeHandler 反序列化 JSON 列时可能传 null，
+     * 如果直接赋值会让 {@link #requirements} 变成 null，下游 {@code isEmpty()} 就 NPE。
+     * 所以禁用 Lombok 的 setter 自己写一个 null-safe 的版本。
      */
+    public void setRequirements(List<String> requirements) {
+        this.requirements = requirements == null ? new ArrayList<>() : requirements;
+    }
+
     public LocalDateTime deadlineDateTime() {
         return parseDateTime(bidDeadline);
     }
 
-    /**
-     * 距投标截止还有几天。
-     *
-     * @return 天数；截止时间无法解析时返回 {@code null}（未知）
-     */
     public Long daysRemaining(LocalDateTime now) {
         LocalDateTime deadline = deadlineDateTime();
         if (deadline == null) {
@@ -87,116 +101,8 @@ public class BiddingNotice{
             try {
                 return LocalDateTime.parse(trimmed, pattern);
             } catch (Exception ignored) {
-                // 继续尝试下一个格式
             }
         }
         return null;
     }
-
-    // ---------- getter / setter（Jackson 需要） ----------
-
-    public String getNoticeId() {
-        return noticeId;
-    }
-
-    public void setNoticeId(String noticeId) {
-        this.noticeId = noticeId;
-    }
-
-    public String getTitle() {
-        return title;
-    }
-
-    public void setTitle(String title) {
-        this.title = title;
-    }
-
-    public String getMethod() {
-        return method;
-    }
-
-    public void setMethod(String method) {
-        this.method = method;
-    }
-
-    public double getBudget() {
-        return budget;
-    }
-
-    public void setBudget(double budget) {
-        this.budget = budget;
-    }
-
-    public Double getCeilingPrice() {
-        return ceilingPrice;
-    }
-
-    public void setCeilingPrice(Double ceilingPrice) {
-        this.ceilingPrice = ceilingPrice;
-    }
-
-    public String getRegion() {
-        return region;
-    }
-
-    public void setRegion(String region) {
-        this.region = region;
-    }
-
-    public String getPurchaser() {
-        return purchaser;
-    }
-
-    public void setPurchaser(String purchaser) {
-        this.purchaser = purchaser;
-    }
-
-    public List<String> getRequirements() {
-        return requirements;
-    }
-
-    public void setRequirements(List<String> requirements) {
-        this.requirements = requirements == null ? new ArrayList<>() : requirements;
-    }
-
-    public boolean isAcceptsConsortium() {
-        return acceptsConsortium;
-    }
-
-    public void setAcceptsConsortium(boolean acceptsConsortium) {
-        this.acceptsConsortium = acceptsConsortium;
-    }
-
-    public String getBidDeadline() {
-        return bidDeadline;
-    }
-
-    public void setBidDeadline(String bidDeadline) {
-        this.bidDeadline = bidDeadline;
-    }
-
-    public String getDocumentDeadline() {
-        return documentDeadline;
-    }
-
-    public void setDocumentDeadline(String documentDeadline) {
-        this.documentDeadline = documentDeadline;
-    }
-
-    public int getContractDurationDays() {
-        return contractDurationDays;
-    }
-
-    public void setContractDurationDays(int contractDurationDays) {
-        this.contractDurationDays = contractDurationDays;
-    }
-
-    public String getSourceUrl() {
-        return sourceUrl;
-    }
-
-    public void setSourceUrl(String sourceUrl) {
-        this.sourceUrl = sourceUrl;
-    }
-    
 }

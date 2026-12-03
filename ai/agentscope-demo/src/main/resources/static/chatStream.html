@@ -20,7 +20,15 @@
             padding: 14px 20px; border-bottom: 1px solid #eee;
         }
         header h1 { font-size: 18px; display: inline; }
-        #userLabel { font-size: 12px; color: #888; margin-left: 10px; }
+        .tab-bar { display: flex; gap: 4px; }
+        .tab {
+            padding: 7px 14px; font-size: 13px; color: #666; cursor: pointer;
+            background: transparent; border: 1px solid transparent; border-radius: 6px;
+        }
+        .tab:hover { background: #f0f1f5; }
+        .tab.active { background: #667eea; color: #fff; }
+        .header-right { display: flex; align-items: center; gap: 10px; }
+        #userLabel { font-size: 12px; color: #888; }
         #logoutBtn {
             padding: 6px 12px; font-size: 12px; background: #fff; color: #667eea;
             border: 1px solid #667eea; border-radius: 6px; cursor: pointer;
@@ -82,6 +90,22 @@
             border-bottom-left-radius: 2px;
         }
         .msg.pending { color: #999; font-style: italic; }
+        /* 思考中占位：content 还是空/纯换行时用带动画的提示，避免渲染成一条又长又空的灰气泡 */
+        .msg.bot.thinking {
+            display: inline-flex; align-items: center; gap: 6px;
+            color: #888; font-size: 13px; font-style: normal;
+        }
+        .thinking-dots { display: inline-flex; align-items: center; gap: 3px; }
+        .thinking-dots i {
+            width: 4px; height: 4px; border-radius: 50%; background: #aaa;
+            animation: thinkingDotPulse 1.2s infinite ease-in-out;
+        }
+        .thinking-dots i:nth-child(2) { animation-delay: .2s; }
+        .thinking-dots i:nth-child(3) { animation-delay: .4s; }
+        @keyframes thinkingDotPulse {
+            0%, 60%, 100% { opacity: .3; transform: translateY(0); }
+            30% { opacity: 1; transform: translateY(-2px); }
+        }
         .msg.bot { white-space: normal; }
         .msg.bot h1, .msg.bot h2, .msg.bot h3, .msg.bot h4 { margin: 8px 0 4px; line-height: 1.3; }
         .msg.bot p { margin: 4px 0; }
@@ -100,17 +124,26 @@
         .msg.bot th, .msg.bot td { border: 1px solid #d0d4dc; padding: 4px 10px; }
         .msg.bot th { background: #e8eaf0; }
 
-        /* 执行过程面板：所有事件/思考过程集中在消息之前，可折叠 */
+        /* 右侧执行过程栏：与左会话栏对称，内容超高时自身滚动 */
+        .process-sidebar {
+            width: 340px; flex-shrink: 0; border-left: 1px solid #eee;
+            background: #fafafa; overflow-y: auto; padding: 12px;
+        }
+        .process-sidebar:empty { display: none; }
+        .process-sidebar .ps-hint {
+            font-size: 12px; color: #aaa; padding: 8px 4px;
+        }
+        /* 执行过程面板：详情卡片在右侧栏内，summary 固定，body 随栏滚动 */
         .process-panel {
-            align-self: stretch; max-width: 100%;
             border: 1px solid #e0e0e0; border-radius: 10px;
-            background: #fafafa; overflow: hidden;
+            background: #fff; overflow: hidden;
         }
         .process-panel > summary {
             display: flex; align-items: center; gap: 8px;
             padding: 8px 12px; cursor: pointer; user-select: none;
             font-size: 12px; color: #616161; background: #f0f1f5;
             list-style: none;
+            position: sticky; top: 0; z-index: 1;
         }
         .process-panel > summary::-webkit-details-marker { display: none; }
         .process-panel > summary:hover { background: #e8eaf0; }
@@ -122,6 +155,8 @@
             padding: 10px; border-top: 1px solid #e8e8e8;
         }
         .process-panel:not([open]) .pp-body { display: none; }
+        /* 右侧栏较窄，事件卡片占满宽度 */
+        .process-panel .pp-body .event-card { max-width: 100%; align-self: stretch; }
 
         .event-card {
             max-width: 85%; align-self: flex-start;
@@ -233,8 +268,14 @@
 <body>
 <div class="app">
     <header>
-        <div><h1>招标助手（流式）</h1><span id="userLabel"></span></div>
-        <button id="logoutBtn">退出登录</button>
+        <div class="tab-bar">
+            <button id="tabChat" class="tab" type="button">流式聊天</button>
+            <button id="tabHarness" class="tab" type="button">Harness 任务</button>
+        </div>
+        <div class="header-right">
+            <span id="userLabel"></span>
+            <button id="logoutBtn">退出登录</button>
+        </div>
     </header>
     <div class="workspace">
         <aside class="session-sidebar">
@@ -250,6 +291,7 @@
                 <button id="sendBtn">发送</button>
             </footer>
         </div>
+        <aside class="process-sidebar" id="processSidebar"></aside>
     </div>
 </div>
 
@@ -259,11 +301,27 @@
 
     if (!token) { location.replace('login.html'); }
 
+    // 两种模式共用同一套消息渲染逻辑，只切换后端流接口和会话命名空间。
+    // 默认仍是原来的流式聊天，?mode=harness 才切到 Harness 任务。
+    const params = new URLSearchParams(location.search);
+    const HARNESS = params.get('mode') === 'harness';
+    const SESSION_PREFIX = HARNESS ? 'harness_' : '';
+    const STREAM_PATH = HARNESS ? '/chat/stream/harness' : '/chat/stream';
+    const AGENT_TYPE = HARNESS ? 'harness' : 'chat';
+
+    const APP_TITLE = HARNESS ? 'Harness 任务' : '招标助手（流式）';
+    document.title = APP_TITLE;
+    $('tabChat').classList.toggle('active', !HARNESS);
+    $('tabHarness').classList.toggle('active', HARNESS);
+    $('question').placeholder = HARNESS
+        ? '输入 Harness 任务，例如：核对陕西 3 个市政项目并生成简报'
+        : '输入你的问题，例如：查找陕西的市政项目';
+
     const user = JSON.parse(localStorage.getItem('authUser') || '{}');
     $('userLabel').textContent = user.nickname || user.username || '';
 
-    const META_KEY = 'chatSessions_' + (user.username || 'default');
-    const CURRENT_KEY = 'chatCurrent_' + (user.username || 'default');
+    const META_KEY = 'chatSessions_' + SESSION_PREFIX + (user.username || 'default');
+    const CURRENT_KEY = 'chatCurrent_' + SESSION_PREFIX + (user.username || 'default');
     let sessions = [];
     let currentId = null;
     let deletedIds = [];
@@ -295,7 +353,7 @@
             sessions = Array.isArray(parsed.sessions) ? parsed.sessions : [];
             deletedIds = Array.isArray(parsed.deletedIds) ? parsed.deletedIds : [];
         }
-        if (!sessions.length) {
+        if (!sessions.length && !HARNESS) {
             const oldId = localStorage.getItem('sessionId');
             if (oldId) {
                 sessions = [{ id: oldId, title: '历史会话', updatedAt: Date.now(), messages: [] }];
@@ -333,11 +391,15 @@
         let remoteIds = [];
         try { remoteIds = await apiGet('/session/list'); } catch (e) { console.error(e); }
         if (!Array.isArray(remoteIds)) remoteIds = [];
-        const visibleIds = remoteIds.filter(id => !deletedIds.includes(id));
+        // 两个 tab 共用后端会话存储，用 id 前缀区分，避免上下文互相污染
+        const visibleIds = remoteIds
+            .filter(id => typeof id === 'string' && (HARNESS ? id.startsWith(SESSION_PREFIX) : !id.startsWith('harness_')))
+            .filter(id => !deletedIds.includes(id));
         const remoteSet = new Set(visibleIds);
         const merged = visibleIds.map(id => {
             const meta = sessions.find(s => s.id === id);
-            return meta || { id, title: '会话 ' + String(id).slice(0, 8), updatedAt: Date.now(), messages: [] };
+            const shortId = HARNESS ? String(id).slice(SESSION_PREFIX.length) : String(id);
+            return meta || { id, title: '会话 ' + shortId.slice(0, 8), updatedAt: Date.now(), messages: [] };
         });
         sessions.forEach(s => { if (!remoteSet.has(s.id)) merged.push(s); });
         sessions = merged;
@@ -356,8 +418,9 @@
         creatingSessionPromise = (async () => {
             try {
                 const id = await apiGetText('/session/new');
-                if (id && session) { session.id = id; persistMeta(); }
-                return id || null;
+                const finalId = id ? SESSION_PREFIX + id : null;
+                if (finalId && session) { session.id = finalId; persistMeta(); }
+                return finalId;
             } catch (e) {
                 console.error('申请 sessionId 失败', e);
                 return null;
@@ -451,6 +514,7 @@
 
     function renderMessages() {
         const box = $('messages'); box.innerHTML = '';
+        const sidebar = $('processSidebar'); if (sidebar) sidebar.innerHTML = '';
         const session = currentSession();
         if (!session) return;
         const hasContent = (session.messages && session.messages.length)
@@ -458,13 +522,15 @@
         if (!hasContent) {
             const welcome = document.createElement('div');
             welcome.className = 'msg bot';
-            welcome.textContent = '你好，我是招标助手（流式模式）。有什么可以帮你的？';
+            welcome.textContent = HARNESS
+                ? '你好，我是 Harness 任务助手。可以分步骤核对招标信息，并把简报落盘到工作区。'
+                : '你好，我是招标助手（流式模式）。有什么可以帮你的？';
             box.appendChild(welcome);
             return;
         }
 
         // 1) 收集所有"过程"节点：历史 block + 本次 SSE 事件。
-        //    它们统一放在消息之前的可折叠面板里，不再穿插在对话中。
+        //    它们统一放进右侧过程栏的可折叠面板里，不再穿插在对话中。
         const processNodes = [];
         (session.messages || []).forEach(m => {
             if (m.role === 'bot' && Array.isArray(m.blocks)) {
@@ -497,7 +563,7 @@
             processNodes.forEach(n => body.appendChild(n));
             panel.appendChild(body);
             panel.addEventListener('toggle', () => { processPanelOpen = panel.open; });
-            box.appendChild(panel);
+            if (sidebar) sidebar.appendChild(panel);
         }
 
         // 2) 正常消息 + 确认框，保持原有顺序
@@ -528,8 +594,10 @@
                 });
             } else {
                 const div = document.createElement('div');
-                div.className = 'msg ' + m.role + (m.pending ? ' pending' : '');
-                if (m.role === 'bot' && m.content) div.innerHTML = renderMarkdown(m.content);
+                const thinking = isThinkingMessage(m);
+                div.className = 'msg ' + m.role + (m.pending ? ' pending' : '') + (thinking ? ' thinking' : '');
+                if (thinking) div.innerHTML = THINKING_HTML;
+                else if (m.role === 'bot' && m.content) div.innerHTML = renderMarkdown(m.content);
                 else div.textContent = m.content || '';
                 box.appendChild(div);
             }
@@ -664,12 +732,12 @@
                 break;
             }
             case 'thinking_block_delta': {
-                const thinkingBox = $('messages').querySelector('#processPanel .ec-thinking:last-of-type .ec-body');
+                const thinkingBox = $('processSidebar').querySelector('#processPanel .ec-thinking:last-of-type .ec-body');
                 if (thinkingBox) thinkingBox.textContent += ev.payload.delta || '';
                 return null;
             }
             case 'thinking_block_end': {
-                const lastCard = $('messages').querySelector('#processPanel .ec-thinking:last-of-type');
+                const lastCard = $('processSidebar').querySelector('#processPanel .ec-thinking:last-of-type');
                 if (lastCard) {
                     lastCard.classList.add('ec-thinking-collapsed');
                     const body = lastCard.querySelector('.ec-body');
@@ -714,13 +782,13 @@
                 break;
             }
             case 'tool_result_text_delta': {
-                const preBox = $('messages').querySelector('#processPanel .ec-tool-result:last-of-type .ec-body pre');
+                const preBox = $('processSidebar').querySelector('#processPanel .ec-tool-result:last-of-type .ec-body pre');
                 if (preBox) preBox.textContent += ev.payload.delta || '';
                 return null;
             }
             case 'tool_result_end': {
                 const state = ev.payload.state || '';
-                const cardEl = $('messages').querySelector('#processPanel .ec-tool-result:last-of-type');
+                const cardEl = $('processSidebar').querySelector('#processPanel .ec-tool-result:last-of-type');
                 if (cardEl) {
                     if (state === 'ERROR') {
                         cardEl.classList.remove('ec-tool-result');
@@ -769,7 +837,7 @@
     }
 
     function findLastToolCard(typePrefix, toolCallId) {
-        const cards = $('messages').querySelectorAll('.event-card');
+        const cards = document.querySelectorAll('.event-card');
         for (let i = cards.length - 1; i >= 0; i--) {
             const c = cards[i];
             if (c.innerHTML.includes(toolCallId)) return c;
@@ -834,12 +902,12 @@
         streamSse(
             '/chat/confirm',
             'POST',
-            { sessionId: session.id, replyId: replyId, decisions: decisions },
+            { sessionId: session.id, replyId: replyId, decisions: decisions, agentType: AGENT_TYPE },
             (err) => {
                 pendingBotMsg.pending = false;
                 if (err) {
                     pendingBotMsg.content = (pendingBotMsg.content || '') + '\n\n确认后继续出错了：' + err.message;
-                } else if (!pendingBotMsg.content) {
+                } else if (!(pendingBotMsg.content || '').trim()) {
                     pendingBotMsg.content = '（无额外文本回复）';
                 }
                 touchSession(session);
@@ -862,6 +930,16 @@
             .replace(/(^|[^*])\*([^*]+)\*/g, '$1<em>$2</em>')
             .replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
     }
+    // pending 的助手消息若还没有实际文本（content 为空或只有换行），显示"思考中"占位，
+    // 避免 renderMarkdown 把 '\n\n' 变成一堆 <br> 撑成很长的空气泡。
+    const THINKING_HTML = '思考中<span class="thinking-dots"><i></i><i></i><i></i></span>';
+    function isThinkingMessage(m) {
+        return m && m.role === 'bot' && m.pending && !(m.content || '').trim();
+    }
+    function botContentHtml(m) {
+        return isThinkingMessage(m) ? THINKING_HTML : renderMarkdown(m.content);
+    }
+
     function renderMarkdown(text) {
         if (!text) return '';
         const lines = escapeHtml(text).split('\n');
@@ -1007,14 +1085,14 @@
 
         $('sendBtn').disabled = true;
         await streamSse(
-            '/chat/stream?question=' + encodeURIComponent(question)
+            STREAM_PATH + '?question=' + encodeURIComponent(question)
                 + '&sessionId=' + encodeURIComponent(session.id),
             'GET', null,
             (err) => {
                 pendingBotMsg.pending = false;
                 if (err) {
                     pendingBotMsg.content = '出错了：' + err.message;
-                } else if (!pendingBotMsg.content) {
+                } else if (!(pendingBotMsg.content || '').trim()) {
                     pendingBotMsg.content = '（无文本回复）';
                 }
                 touchSession(session);
@@ -1031,8 +1109,9 @@
         const botMsgs = $('messages').querySelectorAll('.msg.bot');
         const lastBot = botMsgs[botMsgs.length - 1];
         if (lastBot) {
-            lastBot.className = 'msg bot pending';
-            lastBot.innerHTML = renderMarkdown(pendingBotMsg.content);
+            const thinking = isThinkingMessage(pendingBotMsg);
+            lastBot.className = 'msg bot pending' + (thinking ? ' thinking' : '');
+            lastBot.innerHTML = thinking ? THINKING_HTML : renderMarkdown(pendingBotMsg.content);
             $('messages').scrollTop = $('messages').scrollHeight;
         }
     }
@@ -1056,7 +1135,7 @@
         if (type === 'agent_result') {
             const finalContent = payload.content || '';
             if (finalContent && pendingBotMsg) {
-                if (!pendingBotMsg.content) {
+                if (!(pendingBotMsg.content || '').trim()) {
                     pendingBotMsg.content = finalContent;
                 }
                 updateBotMessage();
@@ -1076,7 +1155,7 @@
                 const selector = type === 'thinking_block_delta'
                     ? '#processPanel .ec-thinking:last-of-type .ec-body'
                     : '#processPanel .ec-tool-result:last-of-type .ec-body pre';
-                const el = $('messages').querySelector(selector);
+                const el = $('processSidebar').querySelector(selector);
                 if (el) el.textContent = start.payload.text;
             }
             return;
@@ -1088,24 +1167,29 @@
             const card = renderEventCard({ type, payload });
             if (card) {
                 let target = $('messages');
+                let scrollEl = $('messages');
                 if (type !== 'require_user_confirm') {
-                    // 过程事件进顶部折叠面板
+                    // 过程事件进右侧过程栏
                     let panel = $('processPanel');
                     if (!panel) {
                         renderMessages(); // 面板尚未创建，重绘会一并渲染刚 push 的事件
-                        $('messages').scrollTop = $('messages').scrollHeight;
+                        const sb = $('processSidebar');
+                        if (sb) sb.scrollTop = sb.scrollHeight;
                         return;
                     }
                     target = panel.querySelector('.pp-body') || panel;
+                    scrollEl = $('processSidebar');
                     const count = panel.querySelector('.pp-count');
                     if (count) count.textContent = target.children.length + ' 项';
                 }
                 target.appendChild(card);
-                $('messages').scrollTop = $('messages').scrollHeight;
+                if (scrollEl) scrollEl.scrollTop = scrollEl.scrollHeight;
             }
         }
     }
 
+    $('tabChat').addEventListener('click', () => { if (HARNESS) location.href = 'chatStream.html'; });
+    $('tabHarness').addEventListener('click', () => { if (!HARNESS) location.href = 'chatStream.html?mode=harness'; });
     $('newSessionBtn').addEventListener('click', () => { createSession(); $('question').focus(); });
     $('logoutBtn').addEventListener('click', () => {
         localStorage.removeItem('authToken'); localStorage.removeItem('authUser');

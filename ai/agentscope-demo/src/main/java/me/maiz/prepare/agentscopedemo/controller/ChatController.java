@@ -16,7 +16,9 @@ import lombok.extern.slf4j.Slf4j;
 import me.maiz.prepare.agentscopedemo.common.ReqUtil;
 import me.maiz.prepare.agentscopedemo.dto.ChatResponse;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import org.reactivestreams.Publisher;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.http.codec.ServerSentEvent;
 import org.springframework.web.bind.annotation.*;
@@ -45,19 +47,27 @@ import java.util.function.Function;
 @Slf4j
 public class ChatController {
 
-    /** 主对话 Agent，负责招投标场景的规划和工具调用编排 */
-    private final ReActAgent biddingFinderAgent;
+    /**
+     * 主对话 Agent，负责招投标场景的规划和工具调用编排
+     */
+    @Autowired
+    private  ReActAgent biddingFinderAgent;
 
-    /** AgentEvent → JSON 序列化工具 */
-    private final ObjectMapper objectMapper;
+    /**
+     * AgentEvent → JSON 序列化工具
+     */
+    @Autowired
+    private  ObjectMapper objectMapper;
 
-    /** 待用户确认的工具调用缓存，key 为 replyId。仅在当前 JVM 存活期间有效 */
+    @Autowired
+    private HarnessAgent harnessAgent;
+
+    /**
+     * 待用户确认的工具调用缓存，key 为 replyId。仅在当前 JVM 存活期间有效
+     */
     private final Map<String, List<ToolUseBlock>> pendingConfirms = new ConcurrentHashMap<>();
 
-    public ChatController(ReActAgent biddingFinderAgent, ObjectMapper objectMapper) {
-        this.biddingFinderAgent = biddingFinderAgent;
-        this.objectMapper = objectMapper;
-    }
+
 
     /**
      * 同步聊天接口：阻塞等待 agent 执行完毕后一次性返回完整回复。
@@ -67,12 +77,9 @@ public class ChatController {
     public ChatResponse chat(@RequestParam("question") String question,
                              @RequestParam(value = "sessionId", required = true) String sessionId) {
         log.info("用户问题：{}", question);
-        RuntimeContext ctx = RuntimeContext.builder()
-                .userId(ReqUtil.getUserId())
-                .sessionId(sessionId)
-                .build();
+
         // call() 返回 Mono<Msg>，block() 同步等待最终结果
-        Msg msg = biddingFinderAgent.call(question, ctx).block();
+        Msg msg = biddingFinderAgent.call(question, ReqUtil.getRuntimeCxt(sessionId)).block();
         if (msg == null) {
             return new ChatResponse("assistant", "", List.<ContentBlock>of(), null, sessionId, null, Map.of());
         }
@@ -114,16 +121,25 @@ public class ChatController {
     public Flux<ServerSentEvent<String>> chatStream(@RequestParam("question") String question,
                                                     @RequestParam(value = "sessionId", required = true) String sessionId) {
         log.info("用户问题：{}，sessionId：{}", question, sessionId);
-        RuntimeContext ctx = RuntimeContext.builder()
-                .userId(ReqUtil.getUserId())
-                .sessionId(sessionId)
-                .build();
 
-        return biddingFinderAgent.streamEvents(question, ctx)
+        return biddingFinderAgent.streamEvents(question, ReqUtil.getRuntimeCxt(sessionId))
                 .map(this::toSseEvent)
                 // 任何异常（网络、模型、agent 内部错误）都转成 error 事件推给前端，不让流直接断开
                 .onErrorResume(handleError("stream error"));
     }
+
+    @GetMapping(value = "/chat/stream/harness", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public Flux<ServerSentEvent<String>> chatStreamHarness(@RequestParam("question") String question,
+                                                        @RequestParam(value = "sessionId", required = true) String sessionId) {
+        log.info("harness,用户问题：{}，sessionId：{}", question, sessionId);
+
+        return harnessAgent.streamEvents(question, ReqUtil.getRuntimeCxt(sessionId))
+                .map(this::toSseEvent)
+                .onErrorResume(handleError("harness stream error"))
+                ;
+    }
+
+
 
     @NotNull
     private Function<Throwable, Publisher<? extends ServerSentEvent<String>>> handleError(String errorMessage) {
@@ -144,6 +160,9 @@ public class ChatController {
     /**
      * <p>用户确认/拒绝工具调用，恢复 agent 执行。</p>
      *
+     * <p>通过 {@code agentType=harness} 可以让 Harness 任务页的确认恢复 HarnessAgent；
+     * 不传时仍恢复原来的 ReActAgent，现有流式聊天行为不变。</p>
+     *
      * <h3>两种恢复路径</h3>
      * <ol>
      *   <li><b>内存缓存</b>：优先从 {@link #pendingConfirms} 取 RequireUserConfirmEvent 推过来时存的 ToolUseBlock 列表。
@@ -159,30 +178,36 @@ public class ChatController {
      */
     @PostMapping(value = "/chat/confirm", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public Flux<ServerSentEvent<String>> chatConfirm(@RequestBody ConfirmRequest req) {
-        log.info("用户确认 session={}, replyId={}, decisions={}", req.sessionId, req.replyId, req.decisions);
+        String sessionId = req.sessionId;
+        log.info("用户确认 session={}, replyId={}, decisions={}", sessionId, req.replyId, req.decisions);
 
-        RuntimeContext ctx = RuntimeContext.builder()
-                .userId(ReqUtil.getUserId())
-                .sessionId(req.sessionId)
+        String userId = ReqUtil.getUserId();
+
+        //获取到待确认数据
+        List<ToolUseBlock> pending = getPending(req, userId, sessionId);
+        //根据前端返回， 构建 ConfirmResult 列表
+        List<ConfirmResult> confirmResults = constructConfirmResults(req, pending);
+
+        //准备AgentScope需要的确认消息
+        Msg confirmMsg = Msg.builderForRole(MsgRole.USER)
+                .textContent("confirm")
+                .metadata(Map.of(Msg.METADATA_CONFIRM_RESULTS, confirmResults))
                 .build();
 
-        List<ToolUseBlock> pending = null;
-        // 路径 1：从内存缓存取（SSE 正常连接时这条最快）
-        if (req.replyId != null) {
-            pending = pendingConfirms.remove(req.replyId);
+        // 发送确认消息给 AgentScope：Harness 任务和普通聊天走各自的 Agent，避免恢复错上下文
+        Flux<AgentEvent> eventFlux;
+        if ("harness".equalsIgnoreCase(req.agentType)) {
+            eventFlux = harnessAgent.streamEvents(confirmMsg, ReqUtil.getRuntimeCxt(sessionId));
+        } else {
+            eventFlux = biddingFinderAgent.streamEvents(confirmMsg, ReqUtil.getRuntimeCxt(sessionId));
         }
+        return eventFlux
+                .map(this::toSseEvent)
+                .onErrorResume(handleError("confirm stream error"));
+    }
 
-        // 路径 2：从持久化 AgentState 恢复（刷新页面 / 重启 JVM 后兜底）
-        if (pending == null || pending.isEmpty()) {
-            AgentState state = biddingFinderAgent.getAgentState(ReqUtil.getUserId(), req.sessionId);
-            PendingConfirm restored = state == null ? null : findPendingConfirm(state);
-            if (restored != null) {
-                log.info("从持久化状态恢复待确认工具调用 replyId={}, tools={}",
-                        restored.replyId(), restored.toolCalls().size());
-                pending = restored.toolCalls();
-            }
-        }
-
+    @NotNull
+    private static List<ConfirmResult> constructConfirmResults(ConfirmRequest req, List<ToolUseBlock> pending) {
         // 把前端的 decisions（toolCallId → confirmed 布尔）映射成 AgentScope 要的 ConfirmResult 列表
         List<ConfirmResult> confirmResults = new ArrayList<>();
         if (pending != null) {
@@ -202,38 +227,63 @@ public class ChatController {
                 confirmResults.add(new ConfirmResult(decision, tb, null, reason));
             }
         }
-
-        // 构造一个 USER 角色的 Msg，把 ConfirmResult 列表塞到 METADATA_CONFIRM_RESULTS key
-        // AgentScope 的 ReActAgent 收到这个 Msg 后会 extractConfirmResults()，据此让 ASKING 状态的工具继续执行或跳过
-        Map<String, Object> metadata = new LinkedHashMap<>();
-        metadata.put(Msg.METADATA_CONFIRM_RESULTS, confirmResults);
-
-        Msg confirmMsg = Msg.builderForRole(MsgRole.USER)
-                .textContent("confirm")
-                .metadata(metadata)
-                .build();
-
-
-        return biddingFinderAgent.streamEvents(confirmMsg, ctx)
-                .map(this::toSseEvent)
-                .onErrorResume(handleError("confirm stream error"));
+        return confirmResults;
     }
 
-    /** POST /chat/confirm 的请求体结构 */
+    @Nullable
+    private List<ToolUseBlock> getPending(ConfirmRequest req, String userId, String sessionId) {
+        List<ToolUseBlock> pending = null;
+        // 路径 1：从内存缓存取toolCalls（SSE 正常连接时这条最快）
+        if (req.replyId != null) {
+            pending = pendingConfirms.remove(req.replyId);
+        }
+
+        // 路径 2：从持久化 AgentState 恢复（刷新页面 / 重启 JVM 后兜底）
+        if (pending == null || pending.isEmpty()) {
+            AgentState state = biddingFinderAgent.getAgentState(userId, sessionId);
+            PendingConfirm restored = state == null ? null : findPendingConfirm(state);
+            if (restored != null) {
+                log.info("从持久化状态恢复待确认工具调用 replyId={}, tools={}",
+                        restored.replyId(), restored.toolCalls().size());
+                pending = restored.toolCalls();
+            }
+        }
+        return pending;
+    }
+
+    /**
+     * POST /chat/confirm 的请求体结构
+     */
     public static class ConfirmRequest {
-        /** 会话 ID */
+        /**
+         * 会话 ID
+         */
         public String sessionId;
-        /** 触发待确认的那一轮 agent 回复 ID，用于从 pendingConfirms 缓存查找 */
+        /**
+         * 触发待确认的那一轮 agent 回复 ID，用于从 pendingConfirms 缓存查找
+         */
         public String replyId;
-        /** 每个工具调用的决策列表 */
+        /**
+         * 每个工具调用的决策列表
+         */
         public List<ConfirmDecision> decisions;
+        /**
+         * 恢复哪个 Agent：harness = HarnessAgent；留空或其他值 = 原 ReActAgent（默认，兼容旧前端）
+         */
+        public String agentType;
     }
 
-    /** 单个工具调用的确认决策 */
+    /**
+     * 单个工具调用的确认决策
+     */
     public static class ConfirmDecision {
-        /** 对应 ToolUseBlock.getId() */
+        /**
+         * 对应 ToolUseBlock.getId()
+         */
         public String toolCallId;
-        /** true = 允许执行，false = 拒绝 */
+        /**
+         * true = 允许执行，false = 拒绝
+         */
         public boolean confirmed;
     }
 
@@ -278,8 +328,11 @@ public class ChatController {
         return null;
     }
 
-    /** 从 AgentState 恢复出的待确认信息 */
-    private record PendingConfirm(String replyId, List<ToolUseBlock> toolCalls) {}
+    /**
+     * 从 AgentState 恢复出的待确认信息
+     */
+    private record PendingConfirm(String replyId, List<ToolUseBlock> toolCalls) {
+    }
 
     /**
      * 把 AgentScope 内部事件序列化成 SSE 事件。
@@ -342,90 +395,90 @@ public class ChatController {
             p.put("sessionId", e.getSessionId());
             p.put("replyId", e.getReplyId());
 
-        // AgentScope 执行完毕（正常结束），SSE 流即将关闭
+            // AgentScope 执行完毕（正常结束），SSE 流即将关闭
         } else if (event instanceof AgentEndEvent e) {
             p.put("replyId", e.getReplyId());
 
-        // —— 模型调用周期 —— //
-        // AgentScope 内部向 LLM 发起一次请求，前端通常渲染为"📡 调用模型中..."卡片
+            // —— 模型调用周期 —— //
+            // AgentScope 内部向 LLM 发起一次请求，前端通常渲染为"📡 调用模型中..."卡片
         } else if (event instanceof ModelCallStartEvent e) {
             p.put("replyId", e.getReplyId());
 
-        // LLM 请求返回，可能紧接着是 thinking_block 或 text_block 事件
+            // LLM 请求返回，可能紧接着是 thinking_block 或 text_block 事件
         } else if (event instanceof ModelCallEndEvent e) {
             p.put("replyId", e.getReplyId());
 
-        // —— 文本输出周期 —— //
-        // LLM 开始输出最终回答文本。text_block_start → text_block_delta ×N → text_block_end
-        // blockId 用于前端在多 block 场景下识别同一段文本（大部分对话场景只有一个 block）
+            // —— 文本输出周期 —— //
+            // LLM 开始输出最终回答文本。text_block_start → text_block_delta ×N → text_block_end
+            // blockId 用于前端在多 block 场景下识别同一段文本（大部分对话场景只有一个 block）
         } else if (event instanceof TextBlockStartEvent e) {
             p.put("replyId", e.getReplyId());
             p.put("blockId", e.getBlockId());
 
-        // 前端打字机效果的核心：每次携带一小段增量文本追加到气泡末尾
+            // 前端打字机效果的核心：每次携带一小段增量文本追加到气泡末尾
         } else if (event instanceof TextBlockDeltaEvent e) {
             p.put("delta", e.getDelta());
 
-        // 最后一段文本输出完毕，前端可以结束打字机动画
+            // 最后一段文本输出完毕，前端可以结束打字机动画
         } else if (event instanceof TextBlockEndEvent e) {
             p.put("replyId", e.getReplyId());
             p.put("blockId", e.getBlockId());
 
-        // —— 思考过程（reasoning） —— //
-        // 开启了 thinking 能力的模型（如 deepseek-r1、o1）会输出思考过程
-        // 思考过程与正式回答是独立的两个 block，前端渲染为可折叠的"💭 思考中"卡片
+            // —— 思考过程（reasoning） —— //
+            // 开启了 thinking 能力的模型（如 deepseek-r1、o1）会输出思考过程
+            // 思考过程与正式回答是独立的两个 block，前端渲染为可折叠的"💭 思考中"卡片
         } else if (event instanceof ThinkingBlockStartEvent e) {
             p.put("replyId", e.getReplyId());
             p.put("blockId", e.getBlockId());
 
-        // 思考过程的增量文本，前端实时追加到折叠区域内
+            // 思考过程的增量文本，前端实时追加到折叠区域内
         } else if (event instanceof ThinkingBlockDeltaEvent e) {
             p.put("delta", e.getDelta());
 
-        // 思考结束，正式回答（text_block）事件即将开始
+            // 思考结束，正式回答（text_block）事件即将开始
         } else if (event instanceof ThinkingBlockEndEvent e) {
             p.put("replyId", e.getReplyId());
             p.put("blockId", e.getBlockId());
 
-        // —— 工具调用周期 —— //
-        // AgentScope 内部决定调用某个工具（tool），前端渲染为"🔧 准备调用 xxx"卡片
-        // 此时工具还没真正执行，只是规划好了
+            // —— 工具调用周期 —— //
+            // AgentScope 内部决定调用某个工具（tool），前端渲染为"🔧 准备调用 xxx"卡片
+            // 此时工具还没真正执行，只是规划好了
         } else if (event instanceof ToolCallStartEvent e) {
             p.put("toolCallId", e.getToolCallId());
             p.put("toolCallName", e.getToolCallName());
 
-        // 工具调用结束（可能是正常执行完毕，也可能是被用户拒绝执行）
+            // 工具调用结束（可能是正常执行完毕，也可能是被用户拒绝执行）
         } else if (event instanceof ToolCallEndEvent e) {
             p.put("toolCallId", e.getToolCallId());
             p.put("toolCallName", e.getToolCallName());
 
-        // —— 工具结果输出 —— //
-        // 工具返回结果，如果结果很长会走 ToolResultTextDeltaEvent 增量推送
+            // —— 工具结果输出 —— //
+            // 工具返回结果，如果结果很长会走 ToolResultTextDeltaEvent 增量推送
         } else if (event instanceof ToolResultStartEvent e) {
             p.put("toolCallId", e.getToolCallId());
             p.put("toolCallName", e.getToolCallName());
 
-        // 工具结果的文本增量。AgentScope 会把工具返回的长文本切片推送，
-        // 前端可以边收边渲染，避免等到完整结果返回才显示
+            // 工具结果的文本增量。AgentScope 会把工具返回的长文本切片推送，
+            // 前端可以边收边渲染，避免等到完整结果返回才显示
         } else if (event instanceof ToolResultTextDeltaEvent e) {
             p.put("toolCallId", e.getToolCallId());
             p.put("toolCallName", e.getToolCallName());
             p.put("delta", e.getDelta());
 
-        // 工具结果输出完毕。state 表示工具调用的最终状态：
-        // SUCCESS — 正常执行；ASKING — 等待用户确认（中间态，随后会触发 RequireUserConfirmEvent）；DENIED — 被用户拒绝
+            // 工具结果输出完毕。state 表示工具调用的最终状态：
+            // SUCCESS — 正常执行；ASKING — 等待用户确认（中间态，随后会触发 RequireUserConfirmEvent）；DENIED — 被用户拒绝
         } else if (event instanceof ToolResultEndEvent e) {
             p.put("toolCallId", e.getToolCallId());
             p.put("toolCallName", e.getToolCallName());
             p.put("state", e.getState() != null ? e.getState().name() : null);
 
-        // —— 用户确认 —— //
-        // AgentScope 触发了 ASK 级别的权限规则，暂停执行等待前端返回确认决策。
-        // SSE 流到这里会结束，前端需要渲染确认卡片（列出每个工具的名称和入参），
-        // 用户点击"允许"或"拒绝"后，前端调 POST /chat/confirm 恢复 agent 执行。
-        //
-        // 这里除了填充 payload 给前端展示，还把完整 ToolUseBlock 列表存进 pendingConfirms，
-        // chatConfirm 接口会优先从内存取；JVM 重启/刷新页面时走 findPendingConfirm 的 AgentState 扫描兜底。
+            // —— 用户确认 —— //
+            // AgentScope 触发了 ASK 级别的权限规则，暂停执行等待前端返回确认决策。
+            // SSE 流到这里会结束，前端需要渲染确认卡片（列出每个工具的名称和入参），
+            // 用户点击"允许"或"拒绝"后，前端调 POST /chat/confirm 恢复 agent 执行。
+            //
+            // 这里除了填充 payload 给前端展示，还把完整 ToolUseBlock 列表存进 pendingConfirms，
+            // chatConfirm 接口会优先从内存取；JVM 重启/刷新页面时走 findPendingConfirm 的 AgentState 扫描兜底。
         } else if (event instanceof RequireUserConfirmEvent e) {
             p.put("replyId", e.getReplyId());
             // 把 ToolUseBlock 展开成扁平的 id / name / input，前端直接渲染
@@ -444,8 +497,8 @@ public class ChatController {
                 pendingConfirms.put(e.getReplyId(), new ArrayList<>(e.getToolCalls()));
             }
 
-        // AgentScope 处理完用户的确认决策后发出此事件，前端可用于更新卡片状态：
-        // 标记哪些工具被允许、哪些被拒绝、拒绝原因是什么
+            // AgentScope 处理完用户的确认决策后发出此事件，前端可用于更新卡片状态：
+            // 标记哪些工具被允许、哪些被拒绝、拒绝原因是什么
         } else if (event instanceof UserConfirmResultEvent e) {
             p.put("replyId", e.getReplyId());
             List<Map<String, Object>> results = new ArrayList<>();
@@ -463,16 +516,16 @@ public class ChatController {
             }
             p.put("confirmResults", results);
 
-        // —— 其他辅助事件 —— //
-        // HintBlock：AgentScope 内部发出的提示消息，比如"正在规划步骤..."、"已检索到 N 条结果..."
-        // hintSource 标记是谁发出的提示（AgentScope 内部模块或自定义扩展）
+            // —— 其他辅助事件 —— //
+            // HintBlock：AgentScope 内部发出的提示消息，比如"正在规划步骤..."、"已检索到 N 条结果..."
+            // hintSource 标记是谁发出的提示（AgentScope 内部模块或自定义扩展）
         } else if (event instanceof HintBlockEvent e) {
             p.put("hint", e.getHint());
             p.put("hintSource", e.getHintSource());
 
-        // Agent 执行完毕，携带最终完整的助手回复 Msg。
-        // 注意 getTextContent() 返回拼接后的纯文本，getContent() 返回 ContentBlock 列表不能直接给前端。
-        // 前端如果流式 delta 丢了，可通过此事件兜底写入消息气泡。
+            // Agent 执行完毕，携带最终完整的助手回复 Msg。
+            // 注意 getTextContent() 返回拼接后的纯文本，getContent() 返回 ContentBlock 列表不能直接给前端。
+            // 前端如果流式 delta 丢了，可通过此事件兜底写入消息气泡。
         } else if (event instanceof AgentResultEvent e) {
             Msg result = e.getResult();
             if (result != null) {
@@ -480,8 +533,8 @@ public class ChatController {
                 p.put("content", result.getTextContent());
             }
 
-        // ReActAgent 超过最大迭代次数限制（默认 10 轮），
-        // 通常意味着 agent 陷入了循环或工具调用没有进展
+            // ReActAgent 超过最大迭代次数限制（默认 10 轮），
+            // 通常意味着 agent 陷入了循环或工具调用没有进展
         } else if (event instanceof ExceedMaxItersEvent e) {
             p.put("replyId", e.getReplyId());
         }

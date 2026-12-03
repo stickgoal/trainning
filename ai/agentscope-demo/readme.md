@@ -8,7 +8,7 @@
 
 ## todo
 -[x] 添加权限拦截
--[ ] 添加HITL工具
--[ ] 添加HarnessAgent及workspace等相关配置
-- [ ] 添加子agent的使用
--[ ] 添加复杂案例，验收Harness功能
+-[x] 添加HITL工具
+-[x] 添加HarnessAgent及workspace等相关配置
+-[x] 添加子agent的使用
+-[x] 添加复杂案例，验收Harness功能

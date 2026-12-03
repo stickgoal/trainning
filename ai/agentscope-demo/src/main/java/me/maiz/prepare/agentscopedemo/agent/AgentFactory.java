@@ -14,14 +14,13 @@ import io.agentscope.core.tool.Toolkit;
 import io.agentscope.core.tool.coding.ShellCommandTool;
 import io.agentscope.extensions.model.openai.OpenAIChatModel;
 import io.agentscope.harness.agent.HarnessAgent;
+import io.agentscope.harness.agent.memory.compaction.CompactionConfig;
 import org.jetbrains.annotations.NotNull;
 import reactor.core.publisher.Mono;
 
 import java.io.IOException;
-import java.security.Permission;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
@@ -42,11 +41,26 @@ public class AgentFactory {
             要求：requirements 必须逐字引用公告原文，不得改写或概括。
             """;
 
+    public static final String HARNESS_PROMPT =  FINDER_PROMPT+ """
+
+                    作业方式：
+                    - 任务涉及 3 个以上项目、或需要多步核对时，先用 plan_enter 列出计划，
+                      写清"查什么、按什么顺序、产出什么"，等业务员确认后再执行。
+                    - 需要逐条核对资质细节时，可以委派子 Agent 做专项复核，不要自己一口气全查。
+                    - 正式简报必须调用 save_report 落盘到工作区 reports 目录，不要只停在对话里。
+
+                    简报结构固定为四段：结论摘要 / 推荐清单 / 风险与缺口 / 下一步动作。
+                    """;
+
     /** 只读工具：读数据不产生业务后果，直接放行。 */
     private static final List<String> READ_ONLY_TOOLS =
             List.of(
+                    "company_profile",
+                    "session_list",
                     "fetch_BiddingNotice_list",
-                    "fetch_BiddingNotice_detail");
+                    "fetch_BiddingNotice_detail",
+                    "evaluate_bid_worthiness",
+                    "get_company_profile");
 
     /** 写工作区不算业务后果，助手本职，放行。 */
     private static final List<String> WORKSPACE_TOOLS =
@@ -77,17 +91,6 @@ public class AgentFactory {
 
 
     public static ReActAgent bidFinderAgent(List<MiddlewareBase> middlewares, List tools, AgentStateStore agentStateStore) {
-        OpenAIChatModel agnesModel = OpenAIChatModel.builder()
-                .modelName("agnes-2.5-flash") // 替换为你要用的 Agnes 模型名，如 agnes-3.0-flash
-                .baseUrl("https://apihub.agnes-ai.com/v1") // 替换为 Agnes 实际的 API Base URL
-                .apiKey(System.getenv("AGNES_API_KEY")) // 从环境变量读取 Key
-                .build();
-
-        Toolkit toolkit = new Toolkit();
-        tools.stream().forEach(toolkit::registerTool);
-        toolkit.registerTool(new ShellCommandTool(
-                Set.of("python"), null
-        ));
 
         try {
 
@@ -96,8 +99,8 @@ public class AgentFactory {
             return ReActAgent.builder()
                     .name("BiddingFinderAgent")
                     .sysPrompt(FINDER_PROMPT)
-                    .toolkit(toolkit) // 注册工具
-                    .model(agnesModel) // 使用哪个模型
+                    .toolkit(createToolkit(tools)) // 注册工具
+                    .model(agensModel()) // 使用哪个模型
                     .skillRepository(new ClasspathSkillRepository("skills")) // 处理skill
                     .stateStore(agentStateStore)//处理持久化
                     .middlewares(middlewares) // 注册中间件,运行时添加数据
@@ -106,6 +109,25 @@ public class AgentFactory {
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
+    }
+
+    @NotNull
+    private static Toolkit createToolkit(List tools) {
+        Toolkit toolkit = new Toolkit();
+        tools.stream().forEach(toolkit::registerTool);
+        toolkit.registerTool(new ShellCommandTool(
+                Set.of("python"), null
+        ));
+        return toolkit;
+    }
+
+    private static OpenAIChatModel agensModel() {
+        OpenAIChatModel agnesModel = OpenAIChatModel.builder()
+                .modelName("agnes-2.5-flash") // 替换为你要用的 Agnes 模型名，如 agnes-3.0-flash
+                .baseUrl("https://apihub.agnes-ai.com/v1") // 替换为 Agnes 实际的 API Base URL
+                .apiKey(System.getenv("AGNES_API_KEY")) // 从环境变量读取 Key
+                .build();
+        return agnesModel;
     }
 
     @NotNull
@@ -153,7 +175,23 @@ public class AgentFactory {
         };
     }
 
-    public static HarnessAgent harnessFinderAgent(List<MiddlewareBase> middlewareBases, List<Object> tools, AgentStateStore agentStateStore) {
-        return null;
+    public static HarnessAgent harnessFinderAgent(List<MiddlewareBase> middlewares, List<Object> tools, AgentStateStore agentStateStore, String workspace) {
+        Toolkit toolkit = createToolkit(tools);
+        return HarnessAgent.builder()
+                .sysPrompt(HARNESS_PROMPT)
+                .middlewares(middlewares)
+                .model(agensModel())
+                .stateStore(agentStateStore)
+                .toolkit(toolkit)
+                .permissionContext(initPermission().build())
+                .maxIters(40)
+                .workspace(workspace) // 添加工作区，用于存放长任务产出的产物
+                .enablePlanMode() // 开启计划模式
+                .compaction(CompactionConfig.builder()
+                        .triggerMessages(10)
+                        .triggerTokens(10_0000)
+                        .keepMessages(5)
+                        .build()) // 上下文压缩
+                .build();
     }
 }

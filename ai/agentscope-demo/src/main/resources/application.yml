@@ -21,6 +21,9 @@ mybatis-plus:
 jwt:
     secret: agentscope-demo-jwt-secret-key-change-it-in-production-32chars
     expiration-ms: 86400000
+app:
+    agentscope:
+        workspace: ./.agentscope/workspace
 logging:
     level:
         io.agentscope.core.model.transport: info
