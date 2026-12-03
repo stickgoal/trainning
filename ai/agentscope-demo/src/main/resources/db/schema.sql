@@ -1,3 +1,4 @@
+drop table if exists sys_user;
 CREATE TABLE IF NOT EXISTS sys_user (
     id BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
     username VARCHAR(64) NOT NULL COMMENT '用户名',

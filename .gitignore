@@ -222,3 +222,5 @@ target
 
 #node
 node_modules
+/ai/agentscope-demo/.agentscope
+ai/agentscope-demo/export.csv

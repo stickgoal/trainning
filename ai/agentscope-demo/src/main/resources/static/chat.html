@@ -54,6 +54,9 @@
             flex: 1; overflow-y: auto; padding: 20px;
             display: flex; flex-direction: column; gap: 12px;
         }
+        /* 防止 flex 列在空间不足时把 event-card（overflow:hidden，最小高度 0）
+           压成只剩边框的彩色细线；改为由 main 自身滚动。 */
+        main > * { flex-shrink: 0; }
         .msg {
             max-width: 78%; padding: 10px 14px; border-radius: 12px;
             font-size: 14px; line-height: 1.6; white-space: pre-wrap; word-break: break-word;
@@ -84,6 +87,37 @@
         .msg.bot table { border-collapse: collapse; margin: 8px 0; max-width: 100%; }
         .msg.bot th, .msg.bot td { border: 1px solid #d0d4dc; padding: 4px 10px; }
         .msg.bot th { background: #e8eaf0; }
+        .event-card {
+            max-width: 85%; align-self: flex-start; border-radius: 12px;
+            font-size: 13px; overflow: hidden; border: 1px solid;
+        }
+        .event-card .ec-header {
+            display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+            font-weight: 500; font-size: 12px; letter-spacing: .3px;
+        }
+        .event-card .ec-body { padding: 10px 12px; }
+        .ec-thinking { background: #fafafa; border-color: #e0e0e0; }
+        .ec-thinking .ec-header { background: #eeeeee; color: #616161; }
+        .ec-thinking .ec-body {
+            font-size: 12px; color: #757575; font-style: italic;
+            max-height: 120px; overflow: hidden; white-space: pre-wrap;
+        }
+        .ec-thinking.expanded .ec-body { max-height: none; }
+        .ec-toggle {
+            display: inline-block; margin-top: 6px; font-size: 11px;
+            color: #667eea; cursor: pointer; text-decoration: underline;
+        }
+        .ec-tool-start { background: #fff8e1; border-color: #ffe082; }
+        .ec-tool-start .ec-header { background: #ffecb3; color: #e65100; }
+        .ec-tool-result { background: #f3e5f5; border-color: #ce93d8; }
+        .ec-tool-result .ec-header { background: #e1bee7; color: #6a1b9a; }
+        .event-card pre {
+            background: rgba(0,0,0,.06); padding: 8px 10px; border-radius: 6px;
+            max-height: 200px; overflow: auto; margin: 0;
+            font-size: 12px; font-family: Consolas, Monaco, monospace;
+            white-space: pre-wrap; word-break: break-all;
+        }
+        .event-card code { font-family: Consolas, Monaco, monospace; }
         footer { display: flex; gap: 10px; padding: 14px 20px; border-top: 1px solid #eee; }
         footer input {
             flex: 1; padding: 10px 12px; border: 1px solid #ddd; border-radius: 8px;
@@ -279,7 +313,8 @@
                 else if (role !== 'user') role = null;
                 return {
                     role: role || 'bot',
-                    content: item.answer || ''
+                    content: item.answer || '',
+                    blocks: Array.isArray(item.blocks) ? item.blocks : []
                 };
             }) : [];
             persistMeta();
@@ -329,17 +364,89 @@
             box.appendChild(welcome);
         } else {
             session.messages.forEach(message => {
-                const div = document.createElement('div');
-                div.className = 'msg ' + message.role + (message.pending ? ' pending' : '');
-                if (message.role === 'bot' && message.content) {
-                    div.innerHTML = renderMarkdown(message.content);
+                if (message.role === 'bot' && Array.isArray(message.blocks) && message.blocks.length) {
+                    message.blocks.forEach(block => {
+                        const node = renderBlock(block);
+                        if (node) box.appendChild(node);
+                    });
                 } else {
-                    div.textContent = message.content;
+                    const div = document.createElement('div');
+                    div.className = 'msg ' + message.role + (message.pending ? ' pending' : '');
+                    if (message.role === 'bot' && message.content) {
+                        div.innerHTML = renderMarkdown(message.content);
+                    } else {
+                        div.textContent = message.content;
+                    }
+                    box.appendChild(div);
                 }
-                box.appendChild(div);
             });
         }
         box.scrollTop = box.scrollHeight;
+    }
+
+    function renderBlock(block) {
+        if (!block) return null;
+        if (block.type === 'thinking') {
+            const text = block.thinking || '';
+            if (!text.trim()) return null;
+            const card = document.createElement('div');
+            card.className = 'event-card ec-thinking';
+            card.innerHTML = '<div class="ec-header"><span class="ec-icon">💭</span>思考过程</div>'
+                + '<div class="ec-body">' + escapeHtml(text) + '</div>';
+            if (text.length > 100) {
+                const toggle = document.createElement('span');
+                toggle.className = 'ec-toggle';
+                toggle.textContent = '展开/收起';
+                toggle.onclick = () => card.classList.toggle('expanded');
+                card.querySelector('.ec-body').appendChild(toggle);
+            }
+            return card;
+        }
+        if (block.type === 'text') {
+            const text = block.text || '';
+            if (!text.trim()) return null;
+            const div = document.createElement('div');
+            div.className = 'msg bot';
+            div.innerHTML = renderMarkdown(text);
+            return div;
+        }
+        if (block.type === 'tool_use') {
+            const card = document.createElement('div');
+            card.className = 'event-card ec-tool-start';
+            const name = block.name || 'unknown';
+            card.innerHTML = '<div class="ec-header"><span class="ec-icon">🔧</span>调用工具：'
+                + escapeHtml(prettifyToolName(name)) + '</div>'
+                + '<div class="ec-body">' + escapeHtml(name)
+                + ' · 参数：' + escapeHtml(JSON.stringify(block.input || {})) + '</div>';
+            return card;
+        }
+        if (block.type === 'tool_result') {
+            const card = document.createElement('div');
+            card.className = 'event-card ec-tool-result';
+            const name = block.name || 'unknown';
+            card.innerHTML = '<div class="ec-header"><span class="ec-icon">📤</span>工具返回：'
+                + escapeHtml(prettifyToolName(name)) + '</div>'
+                + '<div class="ec-body"><pre>' + escapeHtml(extractToolOutput(block.output)) + '</pre></div>';
+            return card;
+        }
+        return null;
+    }
+
+    function extractToolOutput(output) {
+        if (typeof output === 'string') return output;
+        if (!Array.isArray(output)) return JSON.stringify(output || '');
+        return output.map(b => (b && (b.text || b.thinking)) || '').join('\n');
+    }
+
+    function prettifyToolName(name) {
+        const map = {
+            'fetch_BiddingNotice_list': '获取招标公告列表',
+            'fetch_BiddingNotice_detail': '获取招标公告详情',
+            'submit_bid': '提交投标',
+            'plan_exit': '执行计划',
+            'csv-exporter': '导出 CSV'
+        };
+        return map[name] || name;
     }
 
     function escapeHtml(text) {
@@ -481,6 +588,7 @@
                 currentId = data.sessionId;
                 localStorage.setItem(CURRENT_KEY, currentId);
             }
+            pending.blocks = Array.isArray(data.blocks) ? data.blocks : [];
             pending.content = data.answer || '（无内容）';
         } catch (err) {
             pending.content = '出错了：' + err.message;

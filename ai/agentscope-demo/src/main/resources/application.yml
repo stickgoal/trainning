@@ -1,5 +1,5 @@
 server:
-    port: 10086
+    port: 8087
 spring:
     application:
         name: agentscope-demo
@@ -25,4 +25,4 @@ logging:
     level:
         io.agentscope.core.model.transport: info
         io.agentscope: debug
-
+        me.maiz: debug

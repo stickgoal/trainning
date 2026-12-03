@@ -52,8 +52,23 @@
         .chat-panel { flex: 1; display: flex; flex-direction: column; min-width: 0; }
         main {
             flex: 1; overflow-y: auto; padding: 20px;
-            display: flex; flex-direction: column; gap: 12px;
+            display: flex; flex-direction: column; gap: 10px;
         }
+        /* 关键：flex 列容器空间不够时会压缩子项；event-card 有 overflow:hidden，
+           最小高度是 0，会被压成只剩上下边框的“彩色细线”。禁止收缩，让 main 正常滚动。 */
+        main > * { flex-shrink: 0; }
+        footer { display: flex; gap: 10px; padding: 14px 20px; border-top: 1px solid #eee; }
+        footer input {
+            flex: 1; padding: 10px 12px; border: 1px solid #ddd; border-radius: 8px;
+            font-size: 14px; outline: none;
+        }
+        footer input:focus { border-color: #667eea; }
+        footer button {
+            padding: 0 22px; border: none; border-radius: 8px;
+            background: #667eea; color: #fff; cursor: pointer;
+        }
+        footer button:disabled { opacity: .6; cursor: not-allowed; }
+
         .msg {
             max-width: 78%; padding: 10px 14px; border-radius: 12px;
             font-size: 14px; line-height: 1.6; white-space: pre-wrap; word-break: break-word;
@@ -84,17 +99,135 @@
         .msg.bot table { border-collapse: collapse; margin: 8px 0; max-width: 100%; }
         .msg.bot th, .msg.bot td { border: 1px solid #d0d4dc; padding: 4px 10px; }
         .msg.bot th { background: #e8eaf0; }
-        footer { display: flex; gap: 10px; padding: 14px 20px; border-top: 1px solid #eee; }
-        footer input {
-            flex: 1; padding: 10px 12px; border: 1px solid #ddd; border-radius: 8px;
-            font-size: 14px; outline: none;
+
+        /* 执行过程面板：所有事件/思考过程集中在消息之前，可折叠 */
+        .process-panel {
+            align-self: stretch; max-width: 100%;
+            border: 1px solid #e0e0e0; border-radius: 10px;
+            background: #fafafa; overflow: hidden;
         }
-        footer input:focus { border-color: #667eea; }
-        footer button {
-            padding: 0 22px; border: none; border-radius: 8px;
-            background: #667eea; color: #fff; cursor: pointer;
+        .process-panel > summary {
+            display: flex; align-items: center; gap: 8px;
+            padding: 8px 12px; cursor: pointer; user-select: none;
+            font-size: 12px; color: #616161; background: #f0f1f5;
+            list-style: none;
         }
-        footer button:disabled { opacity: .6; cursor: not-allowed; }
+        .process-panel > summary::-webkit-details-marker { display: none; }
+        .process-panel > summary:hover { background: #e8eaf0; }
+        .process-panel .pp-arrow { font-size: 10px; transition: transform .2s; }
+        .process-panel[open] .pp-arrow { transform: rotate(90deg); }
+        .process-panel .pp-count { margin-left: auto; font-size: 11px; color: #999; }
+        .process-panel .pp-body {
+            display: flex; flex-direction: column; gap: 8px;
+            padding: 10px; border-top: 1px solid #e8e8e8;
+        }
+        .process-panel:not([open]) .pp-body { display: none; }
+
+        .event-card {
+            max-width: 85%; align-self: flex-start;
+            border-radius: 12px; font-size: 13px;
+            overflow: hidden; border: 1px solid;
+            animation: cardFadeIn .3s ease-out;
+        }
+        @keyframes cardFadeIn {
+            from { opacity: 0; transform: translateY(-4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .event-card .ec-header {
+            display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+            font-weight: 600; font-size: 12px; letter-spacing: .3px;
+        }
+        .event-card .ec-header .ec-icon { font-size: 16px; }
+        .event-card .ec-body { padding: 10px 12px; }
+        .event-card .ec-footer {
+            padding: 8px 12px; border-top: 1px solid rgba(0,0,0,.06);
+            display: flex; gap: 8px; justify-content: flex-end;
+        }
+
+        .ec-agent-start { background: #e8f5e9; border-color: #a5d6a7; }
+        .ec-agent-start .ec-header { background: #c8e6c9; color: #2e7d32; }
+        .ec-agent-end { background: #e3f2fd; border-color: #90caf9; }
+        .ec-agent-end .ec-header { background: #bbdefb; color: #1565c0; }
+
+        .ec-tool-start { background: #fff8e1; border-color: #ffe082; }
+        .ec-tool-start .ec-header { background: #ffecb3; color: #e65100; }
+        .ec-tool-end-ok { background: #e0f7fa; border-color: #80deea; }
+        .ec-tool-end-ok .ec-header { background: #b2ebf2; color: #00695c; }
+        .ec-tool-end-error { background: #ffebee; border-color: #ef9a9a; }
+        .ec-tool-end-error .ec-header { background: #ffcdd2; color: #c62828; }
+
+        .ec-tool-result { background: #f3e5f5; border-color: #ce93d8; }
+        .ec-tool-result .ec-header { background: #e1bee7; color: #6a1b9a; }
+        .ec-tool-result pre {
+            background: rgba(0,0,0,.06); padding: 8px 10px; border-radius: 6px;
+            max-height: 200px; overflow: auto; margin: 0;
+            font-size: 12px; font-family: Consolas, Monaco, monospace;
+            white-space: pre-wrap; word-break: break-all;
+        }
+
+        .ec-thinking { background: #fafafa; border-color: #e0e0e0; }
+        .ec-thinking .ec-header { background: #eeeeee; color: #616161; }
+        .ec-thinking .ec-body {
+            font-size: 12px; color: #757575; font-style: italic;
+            max-height: 120px; overflow: hidden;
+        }
+        .ec-thinking.expanded .ec-body { max-height: none; }
+        .ec-thinking .ec-toggle {
+            display: inline-block; margin-top: 6px; font-size: 11px;
+            color: #667eea; cursor: pointer; text-decoration: underline;
+        }
+
+        .ec-confirm { background: linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%); border-color: #ffb74d; }
+        .ec-confirm .ec-header { background: #ffb74d; color: #e65100; }
+        .ec-confirm .ec-body { font-size: 13px; line-height: 1.6; }
+        .ec-confirm .tool-calls-list { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+        .ec-confirm .tool-call-item {
+            background: rgba(255,255,255,.7); border-radius: 8px; padding: 8px 10px;
+            border-left: 3px solid #ff9800;
+        }
+        .ec-confirm .tool-call-name {
+            font-family: Consolas, Monaco, monospace; font-weight: 600; color: #e65100;
+        }
+        .ec-confirm .tool-call-input {
+            margin-top: 4px; font-size: 11px; color: #666;
+            background: rgba(0,0,0,.04); padding: 6px 8px; border-radius: 4px;
+            max-height: 80px; overflow: auto;
+        }
+        .ec-confirm .confirm-btn {
+            padding: 6px 16px; border: none; border-radius: 6px;
+            font-size: 13px; font-weight: 600; cursor: pointer;
+        }
+        .ec-confirm .confirm-btn.approve {
+            background: #4caf50; color: #fff;
+        }
+        .ec-confirm .confirm-btn.approve:hover { background: #388e3c; }
+        .ec-confirm .confirm-btn.reject {
+            background: #f44336; color: #fff;
+        }
+        .ec-confirm .confirm-btn.reject:hover { background: #d32f2f; }
+
+        .ec-confirm-result-ok { background: #e8f5e9; border-color: #81c784; }
+        .ec-confirm-result-ok .ec-header { background: #a5d6a7; color: #2e7d32; }
+        .ec-confirm-result-deny { background: #ffebee; border-color: #e57373; }
+        .ec-confirm-result-deny .ec-header { background: #ef9a9a; color: #c62828; }
+
+        .ec-hint { background: #e3f2fd; border-color: #64b5f6; }
+        .ec-hint .ec-header { background: #90caf9; color: #1565c0; }
+
+        .ec-model-call { background: #fce4ec; border-color: #f48fb1; }
+        .ec-model-call .ec-header { background: #f8bbd9; color: #ad1457; }
+
+        .ec-error { background: #ffebee; border-color: #ef5350; }
+        .ec-error .ec-header { background: #ef9a9a; color: #c62828; }
+
+        .ec-info { background: #f5f5f5; border-color: #bdbdbd; }
+        .ec-info .ec-header { background: #e0e0e0; color: #424242; }
+
+        .ec-confirm.pending-user { box-shadow: 0 0 0 2px #ff9800, 0 4px 12px rgba(255,152,0,.3); animation: confirmPulse 2s infinite; }
+        @keyframes confirmPulse {
+            0%, 100% { box-shadow: 0 0 0 2px #ff9800, 0 4px 12px rgba(255,152,0,.3); }
+            50% { box-shadow: 0 0 0 6px rgba(255,152,0,.3), 0 4px 12px rgba(255,152,0,.4); }
+        }
     </style>
 </head>
 <body>
@@ -124,9 +257,7 @@
     const $ = id => document.getElementById(id);
     const token = localStorage.getItem('authToken');
 
-    if (!token) {
-        location.replace('login.html');
-    }
+    if (!token) { location.replace('login.html'); }
 
     const user = JSON.parse(localStorage.getItem('authUser') || '{}');
     $('userLabel').textContent = user.nickname || user.username || '';
@@ -137,22 +268,30 @@
     let currentId = null;
     let deletedIds = [];
     let historySeq = 0;
+    // 过程面板的折叠状态；切会话时重置为折叠，发消息/确认时自动展开。
+    let processPanelOpen = false;
 
-    function persistMeta() {
-        localStorage.setItem(META_KEY, JSON.stringify({ sessions: sessions, deletedIds: deletedIds }));
+    const CONFIRM_REPLY_ID_KEY = 'agentscope_confirm_request_reply_id';
+    function isAsking(state) {
+        return String(state || '').toLowerCase() === 'asking';
     }
 
+    /** 过程类 block：进折叠面板，不直接出现在消息流里。asking 的 tool_use 是确认框，除外。 */
+    function isProcessBlock(block) {
+        if (!block) return false;
+        if (block.type === 'thinking' || block.type === 'tool_result') return true;
+        if (block.type === 'tool_use') return !isAsking(block.state);
+        return false;
+    }
+
+    function persistMeta() {
+        localStorage.setItem(META_KEY, JSON.stringify({ sessions, deletedIds }));
+    }
     function loadMeta() {
         let parsed = null;
-        try {
-            parsed = JSON.parse(localStorage.getItem(META_KEY) || 'null');
-        } catch (e) {
-            parsed = null;
-        }
-        if (Array.isArray(parsed)) {
-            sessions = parsed;
-            deletedIds = [];
-        } else if (parsed && typeof parsed === 'object') {
+        try { parsed = JSON.parse(localStorage.getItem(META_KEY) || 'null'); } catch (e) {}
+        if (Array.isArray(parsed)) { sessions = parsed; deletedIds = []; }
+        else if (parsed && typeof parsed === 'object') {
             sessions = Array.isArray(parsed.sessions) ? parsed.sessions : [];
             deletedIds = Array.isArray(parsed.deletedIds) ? parsed.deletedIds : [];
         }
@@ -160,111 +299,108 @@
             const oldId = localStorage.getItem('sessionId');
             if (oldId) {
                 sessions = [{ id: oldId, title: '历史会话', updatedAt: Date.now(), messages: [] }];
-                localStorage.removeItem('sessionId');
-                persistMeta();
+                localStorage.removeItem('sessionId'); persistMeta();
             }
         }
         currentId = localStorage.getItem(CURRENT_KEY) || null;
     }
-
-    function currentSession() {
-        return sessions.find(s => s.id === currentId) || null;
-    }
+    function currentSession() { return sessions.find(s => s.id === currentId) || null; }
 
     async function apiGet(url) {
         const res = await fetch(url, { headers: { 'Authorization': 'Bearer ' + token } });
-        if (res.status === 401) {
-            location.href = 'login.html';
-            throw new Error('未登录或 token 无效');
-        }
+        if (res.status === 401) { location.href = 'login.html'; throw new Error('未登录'); }
         if (!res.ok) {
             let message = '请求失败';
-            try {
-                const body = await res.json();
-                message = body.error || message;
-            } catch (e) { /* 非 JSON 错误体 */ }
+            try { const body = await res.json(); message = body.error || message; } catch (e) {}
             throw new Error(message);
         }
         return res.json();
     }
 
+    // /session/new 返回纯文本 sessionId，不能用 apiGet 的 res.json()
+    async function apiGetText(url) {
+        const res = await fetch(url, { headers: { 'Authorization': 'Bearer ' + token } });
+        if (res.status === 401) { location.href = 'login.html'; throw new Error('未登录'); }
+        if (!res.ok) {
+            let message = '请求失败';
+            try { const body = await res.json(); message = body.error || message; } catch (e) {}
+            throw new Error(message);
+        }
+        return (await res.text()).trim();
+    }
+
     async function loadSessionList() {
         let remoteIds = [];
-        try {
-            remoteIds = await apiGet('/session/list');
-        } catch (e) {
-            console.error('加载会话列表失败', e);
-        }
+        try { remoteIds = await apiGet('/session/list'); } catch (e) { console.error(e); }
         if (!Array.isArray(remoteIds)) remoteIds = [];
-
         const visibleIds = remoteIds.filter(id => !deletedIds.includes(id));
         const remoteSet = new Set(visibleIds);
         const merged = visibleIds.map(id => {
             const meta = sessions.find(s => s.id === id);
-            return meta || { id: id, title: '会话 ' + String(id).slice(0, 8), updatedAt: Date.now(), messages: [] };
+            return meta || { id, title: '会话 ' + String(id).slice(0, 8), updatedAt: Date.now(), messages: [] };
         });
-        sessions.forEach(s => {
-            if (!remoteSet.has(s.id)) merged.push(s);
-        });
+        sessions.forEach(s => { if (!remoteSet.has(s.id)) merged.push(s); });
         sessions = merged;
-
-        if (!sessions.length) {
-            createSession(false);
-        }
+        if (!sessions.length) await createSession(false);
         if (!sessions.find(s => s.id === currentId)) {
-            currentId = sessions[0].id;
-            localStorage.setItem(CURRENT_KEY, currentId);
+            currentId = sessions[0].id; localStorage.setItem(CURRENT_KEY, currentId);
         }
-        persistMeta();
-        renderSessionList();
+        persistMeta(); renderSessionList();
     }
 
-    function createSession(activate = true) {
+    // 向后端申请 sessionId。新建会话和发送消息（兼容本地遗留的空 id 会话）都会用到。
+    let creatingSessionPromise = null;
+    function ensureSessionId(session) {
+        if (session && session.id) return Promise.resolve(session.id);
+        if (creatingSessionPromise) return creatingSessionPromise;
+        creatingSessionPromise = (async () => {
+            try {
+                const id = await apiGetText('/session/new');
+                if (id && session) { session.id = id; persistMeta(); }
+                return id || null;
+            } catch (e) {
+                console.error('申请 sessionId 失败', e);
+                return null;
+            } finally {
+                creatingSessionPromise = null;
+            }
+        })();
+        return creatingSessionPromise;
+    }
+
+    // 新建会话先拿到后端 sessionId，再放入列表，避免传空 id
+    async function createSession(activate = true) {
         const session = { id: null, title: '', updatedAt: Date.now(), messages: [] };
-        sessions.unshift(session);
-        persistMeta();
-        if (activate) switchSession(session.id);
-        else renderSessionList();
+        await ensureSessionId(session);
+        sessions.unshift(session); persistMeta();
+        if (activate) switchSession(session.id); else renderSessionList();
         return session;
     }
-
     function switchSession(id) {
         currentId = id;
-        if (id) localStorage.setItem(CURRENT_KEY, id);
-        else localStorage.removeItem(CURRENT_KEY);
-        persistMeta();
-        renderSessionList();
-        renderMessages();
+        if (id) localStorage.setItem(CURRENT_KEY, id); else localStorage.removeItem(CURRENT_KEY);
+        processPanelOpen = false; // 切换会话默认折叠过程面板
+        persistMeta(); renderSessionList(); renderMessages();
         if (id) loadHistory();
     }
-
-    function deleteSession(id) {
+    async function deleteSession(id) {
         sessions = sessions.filter(s => s.id !== id);
         if (!deletedIds.includes(id)) deletedIds.push(id);
         persistMeta();
-        if (!sessions.length) {
-            createSession();
-        } else if (currentId === id) {
-            switchSession(sessions[0].id);
-        } else {
-            renderSessionList();
-        }
+        if (!sessions.length) await createSession();
+        else if (currentId === id) switchSession(sessions[0].id);
+        else renderSessionList();
     }
-
     function touchSession(session) {
         session.updatedAt = Date.now();
         sessions = [session, ...sessions.filter(s => s.id !== session.id)];
-        persistMeta();
-        renderSessionList();
+        persistMeta(); renderSessionList();
     }
 
     async function loadHistory() {
         const seq = ++historySeq;
         const session = currentSession();
-        if (!session) {
-            renderMessages();
-            return;
-        }
+        if (!session) { renderMessages(); return; }
         $('messages').innerHTML = '';
         const tip = document.createElement('div');
         tip.className = 'msg bot pending';
@@ -279,11 +415,14 @@
                 else if (role !== 'user') role = null;
                 return {
                     role: role || 'bot',
-                    content: item.answer || ''
+                    content: item.answer || '',
+                    blocks: Array.isArray(item.blocks) ? item.blocks : [],
+                    // AgentScope 把 HITL 的 replyId 放在消息 metadata 里，历史确认框要用它回调 /chat/confirm
+                    metadata: (item.metadata && typeof item.metadata === 'object') ? item.metadata : {}
                 };
             }) : [];
-            persistMeta();
-            renderMessages();
+            session.events = [];
+            persistMeta(); renderMessages();
         } catch (e) {
             if (seq !== historySeq || session.id !== currentId) return;
             $('messages').innerHTML = '';
@@ -295,160 +434,490 @@
     }
 
     function renderSessionList() {
-        const list = $('sessionList');
-        list.innerHTML = '';
+        const list = $('sessionList'); list.innerHTML = '';
         sessions.forEach(session => {
             const item = document.createElement('div');
             item.className = 'session-item' + (session.id === currentId ? ' active' : '');
             const title = document.createElement('span');
-            title.className = 'title';
-            title.textContent = session.title || '新会话';
+            title.className = 'title'; title.textContent = session.title || '新会话';
             const del = document.createElement('button');
-            del.className = 'delete';
-            del.textContent = '×';
-            del.title = '删除会话';
-            del.addEventListener('click', e => {
-                e.stopPropagation();
-                deleteSession(session.id);
-            });
-            item.appendChild(title);
-            item.appendChild(del);
+            del.className = 'delete'; del.textContent = '×'; del.title = '删除会话';
+            del.addEventListener('click', e => { e.stopPropagation(); deleteSession(session.id); });
+            item.appendChild(title); item.appendChild(del);
             item.addEventListener('click', () => switchSession(session.id));
             list.appendChild(item);
         });
     }
 
     function renderMessages() {
-        const box = $('messages');
-        box.innerHTML = '';
+        const box = $('messages'); box.innerHTML = '';
         const session = currentSession();
-        if (!session || !session.messages || !session.messages.length) {
+        if (!session) return;
+        const hasContent = (session.messages && session.messages.length)
+                        || (session.events && session.events.length);
+        if (!hasContent) {
             const welcome = document.createElement('div');
             welcome.className = 'msg bot';
             welcome.textContent = '你好，我是招标助手（流式模式）。有什么可以帮你的？';
             box.appendChild(welcome);
-        } else {
-            session.messages.forEach(message => {
-                const div = document.createElement('div');
-                div.className = 'msg ' + message.role + (message.pending ? ' pending' : '');
-                if (message.role === 'bot' && message.content) {
-                    div.innerHTML = renderMarkdown(message.content);
-                } else {
-                    div.textContent = message.content;
-                }
-                box.appendChild(div);
-            });
+            return;
         }
+
+        // 1) 收集所有"过程"节点：历史 block + 本次 SSE 事件。
+        //    它们统一放在消息之前的可折叠面板里，不再穿插在对话中。
+        const processNodes = [];
+        (session.messages || []).forEach(m => {
+            if (m.role === 'bot' && Array.isArray(m.blocks)) {
+                m.blocks.forEach(b => {
+                    if (!isProcessBlock(b)) return;
+                    const node = renderBlock(b);
+                    if (node) processNodes.push(node);
+                });
+            }
+        });
+        (session.events || []).forEach(ev => {
+            // 确认框是交互入口，必须留在消息流里，不进折叠面板。
+            if (ev.type === 'require_user_confirm') return;
+            const node = renderEventCard(ev);
+            if (node) processNodes.push(node);
+        });
+
+        if (processNodes.length) {
+            const panel = document.createElement('details');
+            panel.className = 'process-panel';
+            panel.id = 'processPanel';
+            panel.open = processPanelOpen;
+            const summary = document.createElement('summary');
+            summary.innerHTML = '<span class="pp-arrow">▶</span>'
+                + '<span>⚙️ 执行过程与思考过程</span>'
+                + '<span class="pp-count">' + processNodes.length + ' 项</span>';
+            panel.appendChild(summary);
+            const body = document.createElement('div');
+            body.className = 'pp-body';
+            processNodes.forEach(n => body.appendChild(n));
+            panel.appendChild(body);
+            panel.addEventListener('toggle', () => { processPanelOpen = panel.open; });
+            box.appendChild(panel);
+        }
+
+        // 2) 正常消息 + 确认框，保持原有顺序
+        (session.messages || []).forEach(m => {
+            if (m.role === 'bot' && Array.isArray(m.blocks) && m.blocks.length) {
+                // 历史消息里的 tool_use.state === 'asking' 就是一次暂停的 HITL 确认，
+                // 要合成确认框（SSE 的 require_user_confirm 事件在刷新后已丢失）。
+                const asking = m.blocks.filter(b => b && b.type === 'tool_use' && isAsking(b.state));
+                let confirmRendered = false;
+                m.blocks.forEach(block => {
+                    if (block && block.type === 'tool_use' && isAsking(block.state)) {
+                        if (!confirmRendered) {
+                            const calls = asking.map(b => ({
+                                id: b.id,
+                                name: b.name,
+                                input: b.input || {}
+                            }));
+                            const replyId = (m.metadata && m.metadata[CONFIRM_REPLY_ID_KEY]) || '';
+                            const card = createConfirmCard(calls, replyId, m);
+                            if (card) box.appendChild(card);
+                            confirmRendered = true;
+                        }
+                        return;
+                    }
+                    if (isProcessBlock(block)) return; // 已在上方折叠面板中渲染
+                    const node = renderBlock(block);
+                    if (node) box.appendChild(node);
+                });
+            } else {
+                const div = document.createElement('div');
+                div.className = 'msg ' + m.role + (m.pending ? ' pending' : '');
+                if (m.role === 'bot' && m.content) div.innerHTML = renderMarkdown(m.content);
+                else div.textContent = m.content || '';
+                box.appendChild(div);
+            }
+        });
+        // SSE 产生的确认框同样留在消息流末尾
+        (session.events || []).forEach(ev => {
+            if (ev.type !== 'require_user_confirm') return;
+            const card = renderEventCard(ev);
+            if (card) box.appendChild(card);
+        });
+
         box.scrollTop = box.scrollHeight;
     }
 
-    function updateLastMessage(message) {
-        const div = $('messages').lastElementChild;
-        if (!div) return;
-        div.className = 'msg bot' + (message.pending ? ' pending' : '');
-        div.innerHTML = renderMarkdown(message.content);
-        $('messages').scrollTop = $('messages').scrollHeight;
+    function renderBlock(block) {
+        if (!block) return null;
+        if (block.type === 'thinking') {
+            const text = block.thinking || '';
+            if (!text.trim()) return null;
+            const card = document.createElement('div');
+            card.className = 'event-card ec-thinking';
+            card.innerHTML = '<div class="ec-header"><span class="ec-icon">💭</span>思考过程</div>'
+                + '<div class="ec-body">' + escapeHtml(text) + '</div>';
+            if (text.length > 100) {
+                const toggle = document.createElement('span');
+                toggle.className = 'ec-toggle';
+                toggle.textContent = '展开/收起';
+                toggle.onclick = () => card.classList.toggle('expanded');
+                card.querySelector('.ec-body').appendChild(toggle);
+            }
+            return card;
+        }
+        if (block.type === 'text') {
+            const text = block.text || '';
+            if (!text.trim()) return null;
+            const div = document.createElement('div');
+            div.className = 'msg bot';
+            div.innerHTML = renderMarkdown(text);
+            return div;
+        }
+        if (block.type === 'tool_use') {
+            const card = document.createElement('div');
+            card.className = 'event-card ec-tool-start';
+            const name = block.name || 'unknown';
+            card.innerHTML = '<div class="ec-header"><span class="ec-icon">🔧</span>调用工具：'
+                + escapeHtml(prettifyToolName(name)) + '</div>'
+                + '<div class="ec-body">' + escapeHtml(name)
+                + ' · 参数：' + escapeHtml(JSON.stringify(block.input || {})) + '</div>';
+            return card;
+        }
+        if (block.type === 'tool_result') {
+            const card = document.createElement('div');
+            card.className = 'event-card ec-tool-result';
+            const name = block.name || 'unknown';
+            card.innerHTML = '<div class="ec-header"><span class="ec-icon">📤</span>工具返回：'
+                + escapeHtml(prettifyToolName(name)) + '</div>'
+                + '<div class="ec-body"><pre>' + escapeHtml(extractToolOutput(block.output)) + '</pre></div>';
+            return card;
+        }
+        return null;
+    }
+
+    function extractToolOutput(output) {
+        if (typeof output === 'string') return output;
+        if (!Array.isArray(output)) return JSON.stringify(output || '');
+        return output.map(b => (b && (b.text || b.thinking)) || '').join('\n');
+    }
+
+    /** SSE require_user_confirm 和历史消息里的 asking tool_use 共用同一个确认框。 */
+    function createConfirmCard(calls, replyId, message) {
+        const card = document.createElement('div');
+        const list = Array.isArray(calls) ? calls : [];
+        const callsHtml = list.map(c => `
+                    <div class="tool-call-item">
+                        <span class="tool-call-name">${escapeHtml(c.name || 'unknown')}</span>
+                        <div class="tool-call-input"><strong>参数：</strong>${escapeHtml(JSON.stringify(c.input || {}, null, 2))}</div>
+                    </div>`).join('');
+        card.className = 'event-card ec-confirm pending-user';
+        card.dataset.replyId = replyId || '';
+        card.innerHTML = `
+            <div class="ec-header"><span class="ec-icon">⚠️</span>需要确认</div>
+            <div class="ec-body">
+                <div>Agent 想要执行以下操作，请确认：</div>
+                <div class="tool-calls-list">${callsHtml}</div>
+            </div>
+            <div class="ec-footer">
+                <button class="confirm-btn reject" data-action="deny">拒绝</button>
+                <button class="confirm-btn approve" data-action="approve">确认执行</button>
+            </div>`;
+        card.querySelectorAll('.confirm-btn').forEach(btn => {
+            btn.onclick = () => handleConfirm(
+                card, list, replyId || '', btn.dataset.action === 'approve', message);
+        });
+        return card;
+    }
+
+    function renderEventCard(ev) {
+        const card = document.createElement('div');
+        let headerIcon = '';
+        let headerText = '';
+        let bodyClass = '';
+
+        switch (ev.type) {
+            case 'agent_start':
+                headerIcon = '🤖'; headerText = 'Agent 启动'; bodyClass = 'ec-agent-start';
+                card.innerHTML = `<div class="ec-header"><span class="ec-icon">${headerIcon}</span>${headerText}</div>
+                                  <div class="ec-body">${escapeHtml(ev.payload.name || 'Agent')} 已开始工作</div>`;
+                break;
+            case 'agent_end':
+                headerIcon = '✅'; headerText = 'Agent 完成'; bodyClass = 'ec-agent-end';
+                card.innerHTML = `<div class="ec-header"><span class="ec-icon">${headerIcon}</span>${headerText}</div>
+                                  <div class="ec-body">本轮对话结束</div>`;
+                break;
+            case 'model_call_start':
+                headerIcon = '🧠'; headerText = '思考中…'; bodyClass = 'ec-model-call';
+                card.innerHTML = `<div class="ec-header"><span class="ec-icon">${headerIcon}</span>${headerText}</div>`;
+                break;
+            case 'model_call_end':
+                return null;
+            case 'thinking_block_start': {
+                card.className = 'event-card ec-thinking';
+                const text = ev.payload.text || '';
+                card.innerHTML = `<div class="ec-header"><span class="ec-icon">💭</span>思考过程</div>
+                                  <div class="ec-body">${escapeHtml(text)}</div>`;
+                if (text.length > 100) {
+                    const toggle = document.createElement('span');
+                    toggle.className = 'ec-toggle';
+                    toggle.textContent = '展开/收起';
+                    toggle.onclick = () => card.classList.toggle('expanded');
+                    card.querySelector('.ec-body').appendChild(toggle);
+                }
+                break;
+            }
+            case 'thinking_block_delta': {
+                const thinkingBox = $('messages').querySelector('#processPanel .ec-thinking:last-of-type .ec-body');
+                if (thinkingBox) thinkingBox.textContent += ev.payload.delta || '';
+                return null;
+            }
+            case 'thinking_block_end': {
+                const lastCard = $('messages').querySelector('#processPanel .ec-thinking:last-of-type');
+                if (lastCard) {
+                    lastCard.classList.add('ec-thinking-collapsed');
+                    const body = lastCard.querySelector('.ec-body');
+                    if (body && body.textContent.length > 100) {
+                        const toggle = document.createElement('span');
+                        toggle.className = 'ec-toggle';
+                        toggle.textContent = '展开/收起';
+                        toggle.onclick = () => lastCard.classList.toggle('expanded');
+                        body.appendChild(document.createElement('br'));
+                        body.appendChild(toggle);
+                    }
+                }
+                return null;
+            }
+            case 'tool_call_start': {
+                const name = ev.payload.toolCallName || 'unknown';
+                const displayName = prettifyToolName(name);
+                headerIcon = '🔧'; headerText = `调用工具：${displayName}`;
+                bodyClass = 'ec-tool-start';
+                card.innerHTML = `<div class="ec-header"><span class="ec-icon">${headerIcon}</span>${headerText}</div>
+                                  <div class="ec-body">正在执行 <code>${escapeHtml(name)}</code>…</div>`;
+                break;
+            }
+            case 'tool_call_end': {
+                const name = ev.payload.toolCallName || '';
+                const prevCard = findLastToolCard('tool_call_start', ev.payload.toolCallId);
+                if (prevCard) {
+                    const endBadge = document.createElement('span');
+                    endBadge.style.cssText = 'float:right;font-size:11px;color:#666;';
+                    endBadge.textContent = '完成';
+                    prevCard.querySelector('.ec-header').appendChild(endBadge);
+                    prevCard.style.opacity = '.7';
+                }
+                return null;
+            }
+            case 'tool_result_start': {
+                const name = ev.payload.toolCallName || '';
+                headerIcon = '📤'; headerText = `工具返回：${prettifyToolName(name)}`;
+                bodyClass = 'ec-tool-result';
+                card.innerHTML = `<div class="ec-header"><span class="ec-icon">${headerIcon}</span>${headerText}</div>
+                                  <div class="ec-body"><pre>${escapeHtml(ev.payload.text || '')}</pre></div>`;
+                break;
+            }
+            case 'tool_result_text_delta': {
+                const preBox = $('messages').querySelector('#processPanel .ec-tool-result:last-of-type .ec-body pre');
+                if (preBox) preBox.textContent += ev.payload.delta || '';
+                return null;
+            }
+            case 'tool_result_end': {
+                const state = ev.payload.state || '';
+                const cardEl = $('messages').querySelector('#processPanel .ec-tool-result:last-of-type');
+                if (cardEl) {
+                    if (state === 'ERROR') {
+                        cardEl.classList.remove('ec-tool-result');
+                        cardEl.classList.add('ec-tool-end-error');
+                    } else {
+                        cardEl.classList.remove('ec-tool-result');
+                        cardEl.classList.add('ec-tool-end-ok');
+                    }
+                }
+                return null;
+            }
+            case 'require_user_confirm': {
+                return createConfirmCard(
+                    ev.payload.toolCalls || [], ev.payload.replyId || '', null);
+            }
+            case 'user_confirm_result': {
+                const results = ev.payload.confirmResults || [];
+                const allOk = results.every(r => r.confirmed);
+                headerIcon = allOk ? '✅' : '❌';
+                headerText = allOk ? '用户已确认' : '用户已拒绝';
+                bodyClass = allOk ? 'ec-confirm-result-ok' : 'ec-confirm-result-deny';
+                const resultsHtml = results.map(r => {
+                    const name = r.toolCallName || '';
+                    return `<div>${r.confirmed ? '✓' : '✗'} <code>${escapeHtml(name)}</code>${r.reason ? ' — ' + escapeHtml(r.reason) : ''}</div>`;
+                }).join('');
+                card.innerHTML = `<div class="ec-header"><span class="ec-icon">${headerIcon}</span>${headerText}</div>
+                                  <div class="ec-body">${resultsHtml}</div>`;
+                break;
+            }
+            case 'hint_block':
+                headerIcon = '💡'; headerText = '提示'; bodyClass = 'ec-hint';
+                card.innerHTML = `<div class="ec-header"><span class="ec-icon">${headerIcon}</span>${headerText}</div>
+                                  <div class="ec-body">${escapeHtml(ev.payload.hint || '')}</div>`;
+                break;
+            case 'error':
+                headerIcon = '❗'; headerText = '错误'; bodyClass = 'ec-error';
+                card.innerHTML = `<div class="ec-header"><span class="ec-icon">${headerIcon}</span>${headerText}</div>
+                                  <div class="ec-body">${escapeHtml(ev.payload.message || '未知错误')}</div>`;
+                break;
+            default:
+                return null;
+        }
+        card.className = card.className || `event-card ${bodyClass}`;
+        if (!card.className.includes('event-card')) card.className = `event-card ${bodyClass}`;
+        return card;
+    }
+
+    function findLastToolCard(typePrefix, toolCallId) {
+        const cards = $('messages').querySelectorAll('.event-card');
+        for (let i = cards.length - 1; i >= 0; i--) {
+            const c = cards[i];
+            if (c.innerHTML.includes(toolCallId)) return c;
+        }
+        return null;
+    }
+
+    function prettifyToolName(name) {
+        const map = {
+            'fetch_BiddingNotice_list': '获取招标公告列表',
+            'fetch_BiddingNotice_detail': '获取招标公告详情',
+            'submit_bid': '提交投标',
+            'plan_exit': '执行计划',
+            'csv-exporter': '导出 CSV'
+        };
+        return map[name] || name;
+    }
+
+    function handleConfirm(cardEl, calls, replyId, approved, message) {
+        cardEl.classList.remove('pending-user');
+        const footer = cardEl.querySelector('.ec-footer');
+        if (footer) footer.remove();
+        const badge = document.createElement('div');
+        badge.style.cssText = 'padding:6px 12px;font-size:12px;color:' + (approved ? '#2e7d32' : '#c62828') + ';background:' + (approved ? '#c8e6c9' : '#ffcdd2') + ';';
+        badge.textContent = approved ? '✓ 已确认，继续执行中…' : '✗ 已拒绝';
+        cardEl.querySelector('.ec-header').appendChild(badge);
+
+        const session = currentSession();
+        if (!session) return;
+        if (!session.messages) session.messages = [];
+
+        // 历史确认框来自 message.blocks；把 asking 状态改掉，避免 renderMessages() 重绘时按钮复活。
+        let owner = message;
+        if (!owner) {
+            owner = session.messages.find(m =>
+                m.metadata && (m.metadata[CONFIRM_REPLY_ID_KEY] || '') === (replyId || '')
+                && Array.isArray(m.blocks)
+                && m.blocks.some(b => b && b.type === 'tool_use' && isAsking(b.state)));
+        }
+        if (owner && Array.isArray(owner.blocks)) {
+            owner.blocks.forEach(b => {
+                if (b && b.type === 'tool_use' && isAsking(b.state)) {
+                    b.state = approved ? 'allowed' : 'denied';
+                }
+            });
+        }
+        if (session.events) {
+            session.events = session.events.filter(e =>
+                !(e.type === 'require_user_confirm'
+                  && ((e.payload && e.payload.replyId) || '') === (replyId || '')));
+        }
+
+        const list = Array.isArray(calls) ? calls : [];
+        const decisions = list.map(c => ({ toolCallId: c.id, confirmed: approved }));
+
+        pendingBotMsg = { role: 'bot', content: '', pending: true };
+        session.messages.push(pendingBotMsg);
+        processPanelOpen = true; // 继续运行时展开过程，方便观察
+        renderMessages();
+
+        $('sendBtn').disabled = true;
+        streamSse(
+            '/chat/confirm',
+            'POST',
+            { sessionId: session.id, replyId: replyId, decisions: decisions },
+            (err) => {
+                pendingBotMsg.pending = false;
+                if (err) {
+                    pendingBotMsg.content = (pendingBotMsg.content || '') + '\n\n确认后继续出错了：' + err.message;
+                } else if (!pendingBotMsg.content) {
+                    pendingBotMsg.content = '（无额外文本回复）';
+                }
+                touchSession(session);
+                renderMessages();
+                loadSessionList();
+                $('sendBtn').disabled = false;
+            }
+        );
     }
 
     function escapeHtml(text) {
-        return text.replace(/[&<>"']/g, c => ({
+        return String(text || '').replace(/[&<>"']/g, c => ({
             '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
         }[c]));
     }
-
     function renderInline(text) {
         return text
             .replace(/`([^`]+)`/g, '<code>$1</code>')
             .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
             .replace(/(^|[^*])\*([^*]+)\*/g, '$1<em>$2</em>')
-            .replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g,
-                     '<a href="$2" target="_blank" rel="noopener">$1</a>');
+            .replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
     }
-
     function renderMarkdown(text) {
         if (!text) return '';
         const lines = escapeHtml(text).split('\n');
-        let html = '';
-        let inCode = false;
-        let list = null;
+        let html = ''; let inCode = false; let list = null;
         const parseRow = row => row.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
-        const alignStyle = marker => {
-            if (!marker) return '';
-            if (marker.startsWith(':') && marker.endsWith(':')) return ' style="text-align:center"';
-            if (marker.startsWith(':')) return ' style="text-align:left"';
-            if (marker.endsWith(':')) return ' style="text-align:right"';
+        const alignStyle = m => {
+            if (!m) return '';
+            if (m.startsWith(':') && m.endsWith(':')) return ' style="text-align:center"';
+            if (m.startsWith(':')) return ' style="text-align:left"';
+            if (m.endsWith(':')) return ' style="text-align:right"';
             return '';
         };
         for (let i = 0; i < lines.length; i++) {
             const line = lines[i];
             const fence = line.match(/^```(\w*)\s*$/);
             if (fence) {
-                if (inCode) {
-                    html += '</code></pre>';
-                    inCode = false;
-                } else {
-                    if (list) { html += `</${list}>`; list = null; }
-                    html += '<pre><code' + (fence[1] ? ' class="language-' + fence[1] + '"' : '') + '>';
-                    inCode = true;
-                }
+                if (inCode) { html += '</code></pre>'; inCode = false; }
+                else { if (list) { html += `</${list}>`; list = null; }
+                    html += '<pre><code' + (fence[1] ? ' class="language-' + fence[1] + '"' : '') + '>'; inCode = true; }
                 continue;
             }
-            if (inCode) {
-                html += line + '\n';
-                continue;
-            }
+            if (inCode) { html += line + '\n'; continue; }
             const heading = line.match(/^(#{1,6})\s+(.*)$/);
             if (heading) {
                 if (list) { html += `</${list}>`; list = null; }
-                const level = heading[1].length;
-                html += `<h${level}>${renderInline(heading[2])}</h${level}>`;
+                html += `<h${heading[1].length}>${renderInline(heading[2])}</h${heading[1].length}>`;
                 continue;
             }
             const ul = line.match(/^\s*[-*+]\s+(.*)$/);
             const ol = line.match(/^\s*\d+\.\s+(.*)$/);
             if (ul || ol) {
                 const type = ul ? 'ul' : 'ol';
-                if (list !== type) {
-                    if (list) html += `</${list}>`;
-                    html += `<${type}>`;
-                    list = type;
-                }
-                html += `<li>${renderInline((ul || ol)[1])}</li>`;
-                continue;
+                if (list !== type) { if (list) html += `</${list}>`; html += `<${type}>`; list = type; }
+                html += `<li>${renderInline((ul || ol)[1])}</li>`; continue;
             }
             if (line.includes('|') && i + 1 < lines.length) {
                 const sep = parseRow(lines[i + 1]);
                 if (sep.length > 0 && sep.every(c => /^:?-+:?$/.test(c))) {
                     if (list) { html += `</${list}>`; list = null; }
-                    const header = parseRow(line);
-                    const rows = [];
-                    i += 2;
+                    const header = parseRow(line); const rows = []; i += 2;
                     while (i < lines.length && lines[i].includes('|') && lines[i].trim() !== '') {
-                        rows.push(parseRow(lines[i]));
-                        i++;
+                        rows.push(parseRow(lines[i])); i++;
                     }
-                    i--;
-                    html += '<table><thead><tr>';
-                    header.forEach((cell, idx) => {
-                        html += `<th${alignStyle(sep[idx])}>${renderInline(cell)}</th>`;
-                    });
+                    i--; html += '<table><thead><tr>';
+                    header.forEach((c, idx) => html += `<th${alignStyle(sep[idx])}>${renderInline(c)}</th>`);
                     html += '</tr></thead><tbody>';
                     rows.forEach(row => {
                         html += '<tr>';
-                        header.forEach((_, idx) => {
-                            html += `<td${alignStyle(sep[idx])}>${renderInline(row[idx] || '')}</td>`;
-                        });
+                        header.forEach((_, idx) => html += `<td${alignStyle(sep[idx])}>${renderInline(row[idx] || '')}</td>`);
                         html += '</tr>';
                     });
-                    html += '</tbody></table>';
-                    continue;
+                    html += '</tbody></table>'; continue;
                 }
             }
             if (list) { html += `</${list}>`; list = null; }
-            if (line.trim() === '') {
-                html += '<br>';
-                continue;
-            }
+            if (line.trim() === '') { html += '<br>'; continue; }
             html += `<p>${renderInline(line)}</p>`;
         }
         if (list) html += `</${list}>`;
@@ -456,39 +925,24 @@
         return html;
     }
 
-    async function send() {
-        const question = $('question').value.trim();
-        const session = currentSession();
-        if (!question || !session) return;
-        $('question').value = '';
+    let pendingBotMsg = null;
+    let currentThinkingDelta = '';
+    let currentToolResultDelta = '';
 
-        if (!session.messages) session.messages = [];
-        session.messages.push({ role: 'user', content: question });
-        const pending = { role: 'bot', content: '思考中…', pending: true };
-        session.messages.push(pending);
-        if (!session.title) {
-            session.title = question.length > 18 ? question.slice(0, 18) + '…' : question;
-        }
-        touchSession(session);
-        renderMessages();
-
-        $('sendBtn').disabled = true;
-        let answer = '';
+    async function streamSse(url, method, body, onDone) {
+        let answerDone = false;
+        let pendingErr = null;
         try {
-            const res = await fetch('/chat/stream?question=' + encodeURIComponent(question)
-                    + '&sessionId=' + encodeURIComponent(session.id || ''), {
-                headers: { 'Authorization': 'Bearer ' + token }
-            });
-            if (res.status === 401) {
-                location.href = 'login.html';
-                return;
+            const opts = { method, headers: { 'Authorization': 'Bearer ' + token } };
+            if (method === 'POST' && body) {
+                opts.headers['Content-Type'] = 'application/json';
+                opts.body = JSON.stringify(body);
             }
+            const res = await fetch(url, opts);
+            if (res.status === 401) { location.href = 'login.html'; return; }
             if (!res.ok) {
                 let message = '请求失败';
-                try {
-                    const body = await res.json();
-                    message = body.error || message;
-                } catch (e) { /* 非 JSON 错误体 */ }
+                try { const b = await res.json(); message = b.error || message; } catch (e) {}
                 throw new Error(message);
             }
 
@@ -503,62 +957,165 @@
                 while ((index = buffer.indexOf('\n\n')) !== -1) {
                     const chunk = buffer.slice(0, index);
                     buffer = buffer.slice(index + 2);
-                    let event = 'message';
-                    let data = '';
+                    // 后端不再下发 session 事件；sessionId 由前端新建会话时申请并随请求带上。
+                    // 所有 data 都是 AgentEvent 的 JSON 信封，统一交给 handleSseEvent。
+                    let dataLines = [];
                     for (const line of chunk.split('\n')) {
-                        if (line.startsWith('event:')) event = line.slice(6).trim();
-                        else if (line.startsWith('data:')) data += line.slice(5).trim();
+                        if (line.startsWith('data:')) dataLines.push(line.slice(5).trim());
                     }
-                    if (event === 'session') {
-                        if (data && data !== session.id) {
-                            session.id = data;
-                            currentId = data;
-                            localStorage.setItem(CURRENT_KEY, currentId);
-                            persistMeta();
-                        }
-                    } else if (data) {
-                        answer += data;
-                        pending.content = answer;
-                        if (currentId === session.id) updateLastMessage(pending);
+                    const data = dataLines.join('\n');
+
+                    if (data) {
+                        let ev;
+                        try { ev = JSON.parse(data); } catch (e) { continue; }
+                        handleSseEvent(ev);
                     }
                 }
             }
-            pending.content = answer || '（无内容）';
         } catch (err) {
-            pending.content = '出错了：' + err.message;
+            pendingErr = err;
         } finally {
-            pending.pending = false;
-            touchSession(session);
-            if (currentId === session.id) renderMessages();
-            loadSessionList();
-            $('sendBtn').disabled = false;
-            $('question').focus();
+            if (onDone) onDone(pendingErr);
         }
     }
 
-    $('newSessionBtn').addEventListener('click', () => {
-        createSession();
-        $('question').focus();
-    });
+    async function send() {
+        const question = $('question').value.trim();
+        const session = currentSession();
+        if (!question || !session) return;
 
+        // 兼容本地遗留的空 id 会话：发送前先向后端申请 sessionId
+        if (!session.id) {
+            $('sendBtn').disabled = true;
+            await ensureSessionId(session);
+            $('sendBtn').disabled = false;
+            if (!session.id) { alert('创建会话失败，请重试'); return; }
+        }
+        $('question').value = '';
+
+        if (!session.messages) session.messages = [];
+        if (!session.events) session.events = [];
+        processPanelOpen = true; // 新一轮对话默认展开过程，方便观察
+        session.messages.push({ role: 'user', content: question });
+        pendingBotMsg = { role: 'bot', content: '', pending: true };
+        session.messages.push(pendingBotMsg);
+        if (!session.title) {
+            session.title = question.length > 18 ? question.slice(0, 18) + '…' : question;
+        }
+        touchSession(session);
+        renderMessages();
+
+        $('sendBtn').disabled = true;
+        await streamSse(
+            '/chat/stream?question=' + encodeURIComponent(question)
+                + '&sessionId=' + encodeURIComponent(session.id),
+            'GET', null,
+            (err) => {
+                pendingBotMsg.pending = false;
+                if (err) {
+                    pendingBotMsg.content = '出错了：' + err.message;
+                } else if (!pendingBotMsg.content) {
+                    pendingBotMsg.content = '（无文本回复）';
+                }
+                touchSession(session);
+                renderMessages();
+                loadSessionList();
+                $('sendBtn').disabled = false;
+                $('question').focus();
+            }
+        );
+    }
+
+    function updateBotMessage() {
+        if (!pendingBotMsg) return;
+        const botMsgs = $('messages').querySelectorAll('.msg.bot');
+        const lastBot = botMsgs[botMsgs.length - 1];
+        if (lastBot) {
+            lastBot.className = 'msg bot pending';
+            lastBot.innerHTML = renderMarkdown(pendingBotMsg.content);
+            $('messages').scrollTop = $('messages').scrollHeight;
+        }
+    }
+
+    function handleSseEvent(ev) {
+        const session = currentSession();
+        if (!session || currentId !== session.id) return;
+        if (!session.events) session.events = [];
+
+        const type = ev.type;
+        const payload = ev.payload || {};
+
+        if (type === 'text_block_delta') {
+            if (pendingBotMsg) {
+                pendingBotMsg.content += payload.delta || '';
+                updateBotMessage();
+            }
+            return;
+        }
+
+        if (type === 'agent_result') {
+            const finalContent = payload.content || '';
+            if (finalContent && pendingBotMsg) {
+                if (!pendingBotMsg.content) {
+                    pendingBotMsg.content = finalContent;
+                }
+                updateBotMessage();
+            }
+            session.events.push({ type, payload });
+            return;
+        }
+
+        if (type === 'thinking_block_delta' || type === 'tool_result_text_delta') {
+            const startType = type === 'thinking_block_delta' ? 'thinking_block_start' : 'tool_result_start';
+            let start = null;
+            for (let i = session.events.length - 1; i >= 0; i--) {
+                if (session.events[i].type === startType) { start = session.events[i]; break; }
+            }
+            if (start) {
+                start.payload.text = (start.payload.text || '') + (payload.delta || '');
+                const selector = type === 'thinking_block_delta'
+                    ? '#processPanel .ec-thinking:last-of-type .ec-body'
+                    : '#processPanel .ec-tool-result:last-of-type .ec-body pre';
+                const el = $('messages').querySelector(selector);
+                if (el) el.textContent = start.payload.text;
+            }
+            return;
+        }
+
+        session.events.push({ type, payload });
+
+        if (currentId === session.id) {
+            const card = renderEventCard({ type, payload });
+            if (card) {
+                let target = $('messages');
+                if (type !== 'require_user_confirm') {
+                    // 过程事件进顶部折叠面板
+                    let panel = $('processPanel');
+                    if (!panel) {
+                        renderMessages(); // 面板尚未创建，重绘会一并渲染刚 push 的事件
+                        $('messages').scrollTop = $('messages').scrollHeight;
+                        return;
+                    }
+                    target = panel.querySelector('.pp-body') || panel;
+                    const count = panel.querySelector('.pp-count');
+                    if (count) count.textContent = target.children.length + ' 项';
+                }
+                target.appendChild(card);
+                $('messages').scrollTop = $('messages').scrollHeight;
+            }
+        }
+    }
+
+    $('newSessionBtn').addEventListener('click', () => { createSession(); $('question').focus(); });
     $('logoutBtn').addEventListener('click', () => {
-        localStorage.removeItem('authToken');
-        localStorage.removeItem('authUser');
-        localStorage.removeItem('sessionId');
-        location.href = 'login.html';
+        localStorage.removeItem('authToken'); localStorage.removeItem('authUser');
+        localStorage.removeItem('sessionId'); location.href = 'login.html';
     });
-
     $('sendBtn').addEventListener('click', send);
-    $('question').addEventListener('keydown', e => {
-        if (e.key === 'Enter') send();
-    });
+    $('question').addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
 
-    loadMeta();
-    renderSessionList();
-    renderMessages();
-    loadSessionList().then(() => {
-        if (currentId) loadHistory();
-    });
+    loadMeta(); renderSessionList(); renderMessages();
+    loadSessionList().then(() => { if (currentId) loadHistory(); });
     $('question').focus();
 </script>
 </body>

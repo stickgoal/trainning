@@ -6,6 +6,7 @@ public record UserInfo(
         Long id,
         String username,
         String nickname,
+
         LocalDateTime createdAt
 ) {
 }

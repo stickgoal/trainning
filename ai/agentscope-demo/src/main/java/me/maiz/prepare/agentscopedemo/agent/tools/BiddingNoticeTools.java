@@ -1,4 +1,4 @@
-package me.maiz.prepare.agentscopedemo.agent;
+package me.maiz.prepare.agentscopedemo.agent.tools;
 
 import io.agentscope.core.tool.Tool;
 import io.agentscope.core.tool.ToolParam;
