@@ -2,7 +2,7 @@
 
 > 本篇结束你能看到：页面上问一句「最近有哪些招标公告」，它一边想一边答，中间真的去调了你写的工具。
 >
-> 这是整个课程最重要的一篇，8 个文件。写慢点，每一段都看懂再往下。
+> 这是整个课程最重要的一篇，8 个文件。但真正要弄懂的只有三个：`AgentFactory`、`ReqUtil`、`ChatController`。
 
 #### 一、装配一个 Agent 只要想清楚三件事
 
@@ -14,7 +14,7 @@
 | `sysPrompt` | 它是谁、该干什么 | 「你是一名政府采购信息采集员…」 |
 | `stateStore` | 对话记在哪 | 存成 JSON 文件，按用户和会话分目录 |
 
-其余的 `toolkit`、`middlewares`、`skillRepository`、`permissionContext` 都是在这三样之上加能力。
+其余的 `toolkit`、`middlewares`、`skillRepository`、`permissionContext` 都是在这三样之上**加能力**的，`04` 会逐个讲。先看三要素。
 
 #### 二、核心装配：AgentFactory
 
@@ -218,19 +218,19 @@ public class AgentFactory {
 }
 ```
 
-逐个说关键点。
-
-**（1）模型在哪换**
+**（1）model：为什么三个参数就能接上一个大模型**
 
 ```java
 private static OpenAIChatModel agensModel() {
     return OpenAIChatModel.builder()
-            .modelName("agnes-2.5-flash")
-            .baseUrl("https://apihub.agnes-ai.com/v1")
-            .apiKey(System.getenv("AGNES_API_KEY"))
+            .modelName("agnes-2.5-flash")                    // 用哪个模型
+            .baseUrl("https://apihub.agnes-ai.com/v1")       // 服务在哪
+            .apiKey(System.getenv("AGNES_API_KEY"))          // 凭证，从环境变量读
             .build();
 }
 ```
+
+这里没有「Agnes 专用类」「DeepSeek 专用类」，只有一个 `OpenAIChatModel`。原因是业界有个事实标准：**OpenAI 的接口格式被几乎所有模型厂商兼容了。** 只要对方提供「OpenAI 兼容接口」，换模型就只是换这三个参数。
 
 想用 DeepSeek，就把这个方法整个换成：
 
@@ -244,23 +244,71 @@ private static OpenAIChatModel agensModel() {
 }
 ```
 
-只改这一个方法，其他地方一行不用动。这就是走 OpenAI 兼容协议的好处。
+其他地方一行不用动。Key 从环境变量读而不是写死，是为了不把密钥提交进代码库。
 
-**（2）提示词里写了什么**
+**（2）sysPrompt：提示词的四段式**
 
-`FINDER_PROMPT` 做了三件事：告诉它角色（信息采集员）、告诉它该按什么顺序用工具（先列表、再详情）、约束输出格式（结构化 JSON、`requirements` 必须逐字引用原文）。
+`FINDER_PROMPT` 看着是一段话，其实结构很清楚，每一段都有用：
 
-最后那句「不得改写或概括」很关键——没有它，模型很容易把公告里的资格要求"润色"一遍，投标场景下这是要出事的。
+```text
+你是一名政府采购信息采集员。                              ← ① 角色：限定视角，它只从这个岗位出发回答
 
-**（3）状态存哪**
+职责：
+1. 调用 fetch_BiddingNotice_list 获取招标公告列表（排除…）  ← ② 有哪些工具、按什么顺序用
+2. 对每条感兴趣的公告调用 fetch_BiddingNotice_detail …
+3. 输出结构化 JSON 数组，每个元素包含：noticeId, title…    ← ③ 输出格式：字段固定，方便程序处理
+4. 如果用户要求导出，调用csv-exporter技能执行导出操作        ← ④ 什么时候用哪个技能
 
-`.stateStore(agentStateStore)` 传进来的是一个 `JsonFileAgentStateStore`，指向 `.agentscope/sessions`。
+要求：requirements 必须逐字引用公告原文，不得改写或概括。    ← ⑤ 硬约束
+```
 
-**这就是为什么重启之后对话还在**：每一轮的上下文都落了盘，下次拿同一个 `userId + sessionId` 来，就能接着聊。
+这就是写系统提示词的通用套路：**角色 → 可用的工具和顺序 → 输出格式 → 硬约束**。
 
-**（4）先别纠结的两处**
+最后那句「不得改写或概括」值得单独说。没有它，模型很容易把公告里的资格要求"润色"一遍——把「须具备市政公用工程施工总承包叁级及以上资质」缩成「需要相关资质」。投标场景下，这四个字的差别可能就是几百万的标能不能投。**凡是不能让模型自由发挥的地方，提示词里要明确写死。**
 
-`harnessFinderAgent(...)` 里的 `.workspace(...)`、`.enablePlanMode()`、`.compaction(...)` 现在照抄就行，`05` 会逐行拆开。它们必须在这次一起写上，否则 Spring 装配 `HarnessAgent` 这个 Bean 时会缺东西。
+**（3）stateStore：为什么重启之后对话还在**
+
+```java
+.stateStore(agentStateStore)   // 传进来的是 JsonFileAgentStateStore，指向 .agentscope/sessions
+```
+
+先说 `AgentState` 是什么：**一个会话的全部记忆。** 里面主要有三样东西——
+
+- `context`：这个会话到目前为止的所有消息（你说的、它说的、工具调了什么、返回了什么）
+- `summary`：对话太长时压缩出来的摘要（`05` 讲）
+- 一些元信息：版本号、中断标记等
+
+`JsonFileAgentStateStore` 做的事很朴素：**每轮对话结束，把这个对象序列化成 JSON 写到磁盘；下次带着同样的 `userId + sessionId` 来，先从磁盘把它读回来。**
+
+所以「重启不丢」不是什么魔法，就是「存了文件、下次再读出来」。换成 MySQL 版、Redis 版的 `AgentStateStore`，接口一样，只是存的地方不同（`08` 讲）。
+
+**（4）四个扩展点各管什么**
+
+```java
+return ReActAgent.builder()
+        .name("BiddingFinderAgent")
+        .sysPrompt(FINDER_PROMPT)
+        .toolkit(createToolkit(tools))                              // 有哪些工具
+        .model(agensModel())
+        .skillRepository(new ClasspathSkillRepository("skills"))    // 去哪找技能文件
+        .stateStore(agentStateStore)
+        .middlewares(middlewares)                                   // 调用前后插一段处理
+        .permissionContext(permissionContextStateBuilder.build())   // 哪些工具要拦
+        .build();
+```
+
+| 扩展点 | 管什么 | 类比 | 哪篇讲透 |
+|---|---|---|---|
+| `toolkit` | Agent 能调用哪些工具 | 给它配哪些手 | `02` |
+| `skillRepository` | 去哪个目录找 `SKILL.md` | 操作手册放在哪个书架 | `04` |
+| `middlewares` | 每次调模型前后插一段自己的逻辑 | Spring 的拦截器 | `04` |
+| `permissionContext` | 哪些工具放行、哪些要问人、哪些禁止 | 门禁规则 | `04` |
+
+`createToolkit` 里除了注册你写的工具，还挂了一个 `ShellCommandTool(Set.of("python"), null)`——**只允许执行 `python` 这一种命令**，是给 CSV 导出技能用的。白名单写死，模型没法借它执行别的东西。
+
+**（5）先照抄的部分**
+
+`harnessFinderAgent(...)` 里的 `.workspace(...)`、`.enablePlanMode()`、`.compaction(...)` 现在照抄就行，`05` 会逐行拆。它们必须在这次一起写上，因为 Spring 要同时装配两个 Agent。
 
 #### 三、把 Agent 交给 Spring：AppConfig
 
@@ -321,12 +369,16 @@ public class AppConfig {
 }
 ```
 
-注意这里**一次建了两个 Agent**：
+这里**一次建了两个 Agent**，区别在挂的工具：
 
-- `biddingFinderAgent`：ReActAgent，挂了三个工具（公告、提交、公司档案），走 `/chat/stream`。
-- `harnessFinderAgent`：HarnessAgent，多挂一个 `save_report`，走 `/chat/stream/harness`。
+| Bean | 类型 | 挂了什么工具 | 走哪个接口 |
+|---|---|---|---|
+| `biddingFinderAgent` | ReActAgent | 公告、提交、公司档案 | `/chat/stream` |
+| `harnessFinderAgent` | HarnessAgent | 上面三个 + `save_report` | `/chat/stream/harness` |
 
-两者共用同一个 `agentStateStore` 和同一个 `deadlineMiddleware`。前端用 `harness_` 前缀区分会话，避免两个 Agent 写同一份状态。
+两者共用同一个 `agentStateStore` 和同一个 `deadlineMiddleware`。
+
+为什么要两个？ReActAgent 负责「你问一句它答一句」的日常交互；HarnessAgent 负责「出一份简报」这种多步骤长任务。**同一个助理，两种工作模式**，前端用 `?mode=harness` 切换，会话 ID 用 `harness_` 前缀区分，避免两个 Agent 写乱同一份状态。
 
 #### 四、多租户隔离就靠这两行
 
@@ -376,13 +428,13 @@ RuntimeContext.builder()
         .build();
 ```
 
-每次调用 Agent 都带上这个 `RuntimeContext`，状态就落到 `.agentscope/sessions/<userId>/<sessionId>/agent_state.json`。
+**`RuntimeContext` 是「这一次调用是谁、在哪个会话里」的身份证。** 每次调 Agent 都带上它，框架就知道该去 `.agentscope/sessions/<userId>/<sessionId>/` 下读哪份状态、写回哪里。
 
-**隔离不是靠 if 判断实现的，是靠路径实现的。** 张三的 userId 是 1，李四是 2，物理上就在不同目录，想串都串不了。
+**隔离不是靠 if 判断实现的，是靠路径实现的。** 张三的 userId 是 1，李四是 2，物理上就在不同目录，想串都串不了。这也是为什么 `01` 里非要有登录——没有 userId，这条路就走不通。
+
+`getUserId()` 是从当前请求的 `request` 属性里取的，那个属性是 `JwtInterceptor` 放进去的。**登录链路和 Agent 之间，就是靠这一个属性接上的。**
 
 #### 五、接上 HTTP：流式接口
-
-大模型生成一段回复要几秒到几十秒，一次性返回用户体验很差，所以用 SSE 把过程推给前端。
 
 ```java
 package me.maiz.prepare.agentscopedemo.controller;
@@ -930,39 +982,80 @@ public class ChatController {
 }
 ```
 
-核心就三行：
+**（1）两种调法：等完再给，还是边跑边给**
 
 ```java
-return biddingFinderAgent.streamEvents(question, ReqUtil.getRuntimeCxt(sessionId))
-        .map(this::toSseEvent)
-        .onErrorResume(handleError("stream error"));
+// 非流式：等 Agent 全部跑完，一次性返回
+Msg msg = biddingFinderAgent.call(question, ctx).block();
+
+// 流式：Agent 每产生一个事件就推一个
+biddingFinderAgent.streamEvents(question, ctx).map(this::toSseEvent)
 ```
 
-`streamEvents` 返回 `Flux<AgentEvent>`，我们把它一个事件一个事件地翻译成 SSE 帧推给浏览器。
+`call()` 简单，但大模型生成一段回复要几秒到几十秒，用户对着空白页面等很糟糕。`streamEvents()` 返回一个 `Flux<AgentEvent>`——可以理解成「一个会不断吐出事件的管道」——我们每收到一个事件就推给前端一帧。
 
-**你会在浏览器开发者工具的 Network 里看到这些事件**：
+这个推送用的是 **SSE（Server-Sent Events）**：一种服务器→浏览器的单向长连接，响应头是 `text/event-stream`，浏览器用 `EventSource` 接收，每来一行 `data:` 就触发一次回调。比 WebSocket 简单，够用。
 
-| 事件 | 含义 |
-|---|---|
-| `agent_start` | 这一轮开始 |
-| `model_call_start` | 要去问模型了 |
-| `text_block_delta` | 模型吐出的一小段文字（页面上打字机效果就是它） |
-| `tool_call_start` | 模型决定调工具了，带工具名和参数 |
-| `tool_result_end` | 工具执行完，结果回灌 |
-| `require_user_confirm` | 撞到需要人工确认的操作，暂停等你 |
-| `agent_end` | 这一轮结束 |
+**（2）`toSseEvent`：把框架的事件翻译成前端能用的 JSON**
 
-**`tool_call_start` → `tool_result_end` → 又一次 `model_call_start`，这个反复出现的过程就是 ReAct 循环。** 第一次看到它转起来，比读十遍定义都有用。
+```java
+String type = event.getType().getValue().toLowerCase();   // 事件名统一小写
+envelope.put("type", type);
+envelope.put("payload", payload);                          // 事件携带的内容
+envelope.put("eventId", event.getId());
+envelope.put("createdAt", event.getCreatedAt());
+```
 
-`/chat/confirm` 现在可以先跳过细节，`04` 讲权限时会回来。
+框架的 `AgentEvent` 是个 Java 对象，浏览器不认识。`toSseEvent` 把它拍平成固定结构的 JSON，`extractPayload` 再按事件类型挑出有用字段。**前端只需要认 `type`，按类型取 `payload` 里的东西渲染。**
 
-**这个类 500 多行，重点读三段就够了**：
+**（3）你会看到哪些事件，前端拿它们干什么**
+
+| 事件 | 含义 | 前端拿它干什么 |
+|---|---|---|
+| `agent_start` | 这一轮开始 | 显示「助手启动」卡片 |
+| `model_call_start` | 要去问模型了 | 显示「调用模型中…」 |
+| `thinking_block_delta` | 推理模型的思考过程（如果模型支持） | 折叠面板里实时滚动 |
+| `text_block_delta` | 模型吐出的一小段文字 | **打字机效果的核心**，追加到气泡末尾 |
+| `tool_call_start` | 模型决定调工具，带工具名和参数 | 渲染「🔧 调用 fetch_BiddingNotice_list」卡片 |
+| `tool_result_end` | 工具执行完，结果回灌 | 更新卡片为「完成」 |
+| `require_user_confirm` | 撞到需要人工确认的操作，暂停 | **弹出确认卡**（`04` 讲） |
+| `agent_end` | 这一轮结束 | 关闭加载动画 |
+
+**（4）ReAct 循环，用一个问题完整走一遍**
+
+现在把所有东西串起来。假设你问：**「陕西有哪些招标公告？我们够格吗？」**
+
+```text
+第 1 轮
+  模型收到：系统提示词 + 工具菜单 + 你的问题
+  模型输出：「调 fetch_BiddingNotice_list，region=陕西」       ← 事件：model_call_start → tool_call_start
+  框架执行你的 Java 方法，查到 3 条公告                       ← 事件：tool_result_end
+  3 条公告作为"工具结果"追加进 context
+
+第 2 轮
+  模型收到：上面全部 + 3 条公告
+  模型输出：「对这 3 条分别调 evaluate_bid_worthiness」          ← 事件：tool_call_start ×3 → tool_result_end ×3
+  3 张评分表追加进 context
+
+第 3 轮
+  模型收到：上面全部 + 3 张评分表
+  模型输出：一段文字「陕西有 3 个项目，其中 XX 推荐投标，得分 92…」  ← 事件：text_block_delta ×N → agent_end
+  这一轮没有再调工具，模型认为可以回答了，循环结束
+```
+
+**每一轮模型看到的东西都在变长**，因为它把前面所有工具结果都带着。这就是「上下文」，也是为什么聊久了要压缩。
+
+什么时候停？两种情况：模型觉得信息够了直接回答；或者转了太多次撞上 `maxIters` 被强制停下，防止它无限绕圈。
+
+**（5）大文件怎么读**
+
+这个类 500 多行，重点读三段：
 
 1. `chatStream(...)`：上面那三行，Agent 怎么接上 SSE。
-2. `toSseEvent(...)` 和 `extractPayload(...)`：框架的事件对象怎么变成前端能用的 JSON，事件名统一转小写。
-3. `findPendingConfirm(...)`：重启后怎么把待确认状态从磁盘找回来，`04` 会讲为什么需要它。
+2. `toSseEvent(...)` 和 `extractPayload(...)`：事件怎么变成前端能用的 JSON。
+3. `findPendingConfirm(...)`：重启后怎么把待确认状态从磁盘找回来，`04` 讲为什么需要它。
 
-剩下的 `chat(...)` 是非流式版本，`ConfirmRequest` / `ConfirmDecision` 只是接收请求体的参数对象，扫一眼即可。
+剩下的 `chat(...)` 是非流式版本，`ConfirmRequest` / `ConfirmDecision` 只是参数对象，扫一眼即可。
 
 #### 六、剩下三个小文件
 
@@ -1000,6 +1093,8 @@ public record ChatResponse(
 }
 ```
 
+`ChatResponse` 是非流式接口的返回结构。注意 `fromMsg` 里把消息的 `metadata` 也带上了——**后面 HITL 确认框要用的 `replyId` 就藏在 metadata 里**，丢了它，历史记录里的确认卡就显示不出来。
+
 ```java
 package me.maiz.prepare.agentscopedemo.config;
 
@@ -1019,6 +1114,8 @@ public class SseDataFilter extends Filter<ILoggingEvent> {
     }
 }
 ```
+
+`SseDataFilter` 和 SSE 本身无关，它是一个 **logback 日志过滤器**。流式输出时框架会打很多 `SSE data: ...` 的调试日志，几十行一秒，把真正的业务日志淹掉。这个过滤器把这些行丢掉不打印，控制台才看得清。
 
 ```java
 package me.maiz.prepare.agentscopedemo.controller;
@@ -1072,9 +1169,12 @@ public class ChatHistoryController {
 }
 ```
 
-`ChatHistoryController` 提供 `/session/list` 和 `/session/{id}`，前端左边的会话列表和历史回放靠它。
+`ChatHistoryController` 提供两个接口，**正好让你看见 `stateStore` 是怎么被用的**：
 
-最后这个是给 Harness 准备工作区的，启动时把模板复制到 `.agentscope/workspace`，已存在的文件不覆盖：
+- `/session/list`：直接注入 `AgentStateStore`，调 `listSessionIds(userId)` 列出这个用户有哪些会话。
+- `/session/{id}`：调 `biddingFinderAgent.getAgentState(userId, sessionId)` 把状态读回来，取出 `context` 里的消息，只留用户和助手的，返回给前端。
+
+注意它**没有自己维护一张「会话表」**——会话列表就是 `stateStore` 里存的那堆文件。这也是为什么重启后会话还在。
 
 ```java
 package me.maiz.prepare.agentscopedemo.config;
@@ -1137,6 +1237,8 @@ public class WorkspaceInitializer implements InitializingBean {
 }
 ```
 
+`WorkspaceInitializer` 是给 Harness 准备工作区的：启动时把 `src/main/resources/workspace/` 下的模板复制到 `.agentscope/workspace`，**已存在的文件不覆盖**（所以你改过的不会被冲掉）。`05` 讲工作区时它会再出场。
+
 #### 七、跑起来
 
 ```bash
@@ -1149,10 +1251,10 @@ mvn spring-boot:run
 打开 `http://localhost:8087/chatStream.html`，登录后问：
 
 ```text
-最近有哪些招标公告？帮我列出来
+陕西有哪些招标公告？我们够格吗？
 ```
 
-**你应该看到**：右侧过程栏里出现工具调用卡片，公告数据一条条出来，最后模型把它们组织成回答。
+**你应该看到**：右侧过程栏先出现「调用模型」，接着「🔧 调用 fetch_BiddingNotice_list」卡片，然后几张 `evaluate_bid_worthiness` 卡片，最后气泡里开始打字。**对照上面第（4）节的三轮，一张卡片对应一轮。**
 
 命令行看原始事件流更清楚：
 
@@ -1160,9 +1262,11 @@ mvn spring-boot:run
 SID=$(curl -s -H "Authorization: Bearer $TOKEN" http://localhost:8087/session/new)
 curl -sN -G -H "Authorization: Bearer $TOKEN" \
   --data-urlencode "sessionId=$SID" \
-  --data-urlencode "question=最近有哪些招标公告？" \
-  http://localhost:8087/chat/stream | head -40
+  --data-urlencode "question=陕西有哪些招标公告？我们够格吗？" \
+  http://localhost:8087/chat/stream | head -60
 ```
+
+盯着输出找 `tool_call_start` → `tool_result_end` → `model_call_start` 这个序列，那就是 ReAct 在转。
 
 #### 八、验证隔离和持久化
 
@@ -1170,19 +1274,22 @@ curl -sN -G -H "Authorization: Bearer $TOKEN" \
 # 状态文件真的存在吗
 ls .agentscope/sessions/*/*/agent_state.json
 
+# 打开看看里面是什么
+cat .agentscope/sessions/1/$SID/agent_state.json | head -50
+
 # 重启服务，再拉一次会话列表
 curl -s -H "Authorization: Bearer $TOKEN" http://localhost:8087/session/list
 ```
 
-重启后还能列出刚才那个会话、历史消息还在，就说明 `stateStore` 配对了。
+打开那个 JSON，你会看到 `context` 里一条条消息——你的问题、模型的工具调用、工具返回——**这就是模型每次「记忆」的全部来源**，没有任何黑魔法。
 
-再注册第二个账号问一句，然后看 `.agentscope/sessions/` 下是不是多了一个新的用户目录——两个目录互不干扰，隔离就成立了。
+重启后还能列出刚才那个会话、历史消息还在，就说明 `stateStore` 配对了。再注册第二个账号问一句，看 `.agentscope/sessions/` 下是不是多了一个新的用户目录。
 
 #### 九、本篇检查
 
 - [ ] 页面能流式输出，过程栏出现工具调用卡片
-- [ ] 事件流里能看到 `tool_call_start` 和 `tool_result_end`
-- [ ] `.agentscope/sessions/<userId>/<sessionId>/agent_state.json` 存在
+- [ ] 事件流里能看到 `tool_call_start` 和 `tool_result_end`，且能对上 ReAct 的轮次
+- [ ] `.agentscope/sessions/<userId>/<sessionId>/agent_state.json` 存在，里面有 `context`
 - [ ] 重启后会话不丢
 - [ ] 第二个账号看不到第一个账号的会话
 

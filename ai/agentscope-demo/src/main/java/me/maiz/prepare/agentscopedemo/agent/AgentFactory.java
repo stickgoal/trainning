@@ -15,6 +15,7 @@ import io.agentscope.core.tool.coding.ShellCommandTool;
 import io.agentscope.extensions.model.openai.OpenAIChatModel;
 import io.agentscope.harness.agent.HarnessAgent;
 import io.agentscope.harness.agent.memory.compaction.CompactionConfig;
+import me.maiz.prepare.agentscopedemo.agent.tools.BidMcpToolsRegistrar;
 import org.jetbrains.annotations.NotNull;
 import reactor.core.publisher.Mono;
 
@@ -55,6 +56,7 @@ public class AgentFactory {
     /** 只读工具：读数据不产生业务后果，直接放行。 */
     private static final List<String> READ_ONLY_TOOLS =
             List.of(
+                    BidMcpToolsRegistrar.QUERY_TOOL,
                     "company_profile",
                     "session_list",
                     "fetch_BiddingNotice_list",
@@ -90,7 +92,7 @@ public class AgentFactory {
 
 
 
-    public static ReActAgent bidFinderAgent(List<MiddlewareBase> middlewares, List tools, AgentStateStore agentStateStore) {
+    public static ReActAgent bidFinderAgent(List<MiddlewareBase> middlewares, List tools, AgentStateStore agentStateStore, BidMcpToolsRegistrar toolRegistrar) {
 
         try {
 
@@ -99,7 +101,7 @@ public class AgentFactory {
             return ReActAgent.builder()
                     .name("BiddingFinderAgent")
                     .sysPrompt(FINDER_PROMPT)
-                    .toolkit(createToolkit(tools)) // 注册工具
+                    .toolkit(createToolkit(tools, toolRegistrar)) // 注册工具
                     .model(agensModel()) // 使用哪个模型
                     .skillRepository(new ClasspathSkillRepository("skills")) // 处理skill
                     .stateStore(agentStateStore)//处理持久化
@@ -112,12 +114,13 @@ public class AgentFactory {
     }
 
     @NotNull
-    private static Toolkit createToolkit(List tools) {
+    private static Toolkit createToolkit(List tools, BidMcpToolsRegistrar toolRegistrar) {
         Toolkit toolkit = new Toolkit();
         tools.stream().forEach(toolkit::registerTool);
         toolkit.registerTool(new ShellCommandTool(
                 Set.of("python"), null
         ));
+        toolRegistrar.registerInto(toolkit);
         return toolkit;
     }
 
@@ -144,7 +147,8 @@ public class AgentFactory {
             permissionContextStateBuilder.addAllowRule(tool,new PermissionRule(tool,null, PermissionBehavior.ALLOW,"project"));
         }
         // 改业务数据：必须人工点头
-        permissionContextStateBuilder.addAskRule("submit_bid", new PermissionRule("submit_bid", null,PermissionBehavior.ASK,"project"));
+//        permissionContextStateBuilder.addAskRule("submit_bid", new PermissionRule("submit_bid", null,PermissionBehavior.ASK,"project"));
+        permissionContextStateBuilder.addAskRule(BidMcpToolsRegistrar.ADD_TOOL, new PermissionRule(BidMcpToolsRegistrar.ADD_TOOL, null,PermissionBehavior.ASK,"project"));
 
         // 从"写计划"切到"真执行"的那一刻：这是计划模式唯一该拦的地方
         permissionContextStateBuilder.addAskRule("plan_exit", new PermissionRule("plan_exit", null,PermissionBehavior.ASK,"project"));
@@ -175,8 +179,8 @@ public class AgentFactory {
         };
     }
 
-    public static HarnessAgent harnessFinderAgent(List<MiddlewareBase> middlewares, List<Object> tools, AgentStateStore agentStateStore, String workspace) {
-        Toolkit toolkit = createToolkit(tools);
+    public static HarnessAgent harnessFinderAgent(List<MiddlewareBase> middlewares, List<Object> tools, AgentStateStore agentStateStore, BidMcpToolsRegistrar toolRegistrar, String workspace) {
+        Toolkit toolkit = createToolkit(tools, toolRegistrar);
         return HarnessAgent.builder()
                 .sysPrompt(HARNESS_PROMPT)
                 .middlewares(middlewares)

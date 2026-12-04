@@ -328,7 +328,7 @@ public class AppConfig {
         return AgentFactory.bidFinderAgent(
                 List.of(deadlineMiddleware()),
                 List.of(biddingNoticeTools, submitBidTools, companyProfileTools),
-                agentStateStore());
+                agentStateStore(), toolRegistar);
     }
 
     @Bean
@@ -337,7 +337,7 @@ public class AppConfig {
                 List.of(deadlineMiddleware()),
                 List.of(biddingNoticeTools, submitBidTools, reportTools, companyProfileTools),
                 agentStateStore(),
-                workspace);
+                toolRegistar, workspace);
     }
 
     @Bean

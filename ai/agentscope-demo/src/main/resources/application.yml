@@ -23,7 +23,8 @@ jwt:
     expiration-ms: 86400000
 app:
     agentscope:
-        workspace: ./.agentscope/workspace
+        workspace: .agentscope/workspace
+        bid_mcp_server: http://localhost:10012/mcp
 logging:
     level:
         io.agentscope.core.model.transport: info

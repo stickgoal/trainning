@@ -6,10 +6,7 @@ import io.agentscope.core.state.AgentStateStore;
 import io.agentscope.core.state.JsonFileAgentStateStore;
 import io.agentscope.harness.agent.HarnessAgent;
 import me.maiz.prepare.agentscopedemo.agent.AgentFactory;
-import me.maiz.prepare.agentscopedemo.agent.tools.BiddingNoticeTools;
-import me.maiz.prepare.agentscopedemo.agent.tools.CompanyProfileTools;
-import me.maiz.prepare.agentscopedemo.agent.tools.ReportTools;
-import me.maiz.prepare.agentscopedemo.agent.tools.SubmitBidTools;
+import me.maiz.prepare.agentscopedemo.agent.tools.*;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -26,19 +23,22 @@ public class AppConfig {
 
     @Bean
     @Qualifier("biddingFinderAgent")
-    public ReActAgent biddingFinderAgent(BiddingNoticeTools biddingNoticeTools, SubmitBidTools submitBidTools, CompanyProfileTools companyProfileTools) {
+    public ReActAgent biddingFinderAgent(BiddingNoticeTools biddingNoticeTools
+                                         ,CompanyProfileTools companyProfileTools, BidMcpToolsRegistrar toolRegistrar) {
         return AgentFactory.bidFinderAgent(
                 List.of(deadlineMiddleware()),
-                List.of(biddingNoticeTools, submitBidTools, companyProfileTools),
-                agentStateStore());
+                List.of(biddingNoticeTools, companyProfileTools),
+                agentStateStore(),
+                toolRegistrar);
     }
 
     @Bean
-    public HarnessAgent harnessFinderAgent(BiddingNoticeTools biddingNoticeTools, SubmitBidTools submitBidTools, ReportTools reportTools, CompanyProfileTools companyProfileTools) {
+    public HarnessAgent harnessFinderAgent(BiddingNoticeTools biddingNoticeTools, ReportTools reportTools, CompanyProfileTools companyProfileTools, BidMcpToolsRegistrar toolRegistrar) {
         return AgentFactory.harnessFinderAgent(
                 List.of(deadlineMiddleware()),
-                List.of(biddingNoticeTools, submitBidTools, reportTools, companyProfileTools),
+                List.of(biddingNoticeTools, reportTools, companyProfileTools),
                 agentStateStore(),
+                toolRegistrar,
                 workspace);
     }
 

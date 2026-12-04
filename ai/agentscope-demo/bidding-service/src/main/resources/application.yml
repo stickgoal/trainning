@@ -1,0 +1,17 @@
+server:
+  port: 10012
+
+spring:
+  application:
+    name: bidding-service
+  ai:
+    mcp:
+      server:
+        name: bidding-mcp-server
+        version: 1.0.0
+        protocol: STREAMABLE
+        type: SYNC
+
+logging:
+  level:
+    com.example.biddingservice: DEBUG
